@@ -148,7 +148,7 @@ The [plugins/](plugins/) folder contains agent skills: a `SKILL.md` per topic pl
 
 | Skill | What it does |
 | --- | --- |
-| [delphi-project](plugins/delphi-project/skills/delphi-project/SKILL.md) | Create and maintain Delphi projects: DPROJ validation and normalization, scaffolding following this style guide, encoding check (UTF-8 BOM + CRLF), DUnitX setup. Delphi 11–13. |
+| [delphi-project](plugins/delphi-project/skills/delphi-project/SKILL.md) | Create and maintain Delphi projects: DPROJ validation and normalization, scaffolding following this style guide, encoding check (UTF-8 BOM + CRLF), DUnitX setup, Linux64 headless builds and WSL test runs, references to the other skills in this repository. Delphi 11–13. |
 | [delphi-android-r8](plugins/delphi-android-r8/skills/delphi-android-r8/SKILL.md) | R8 for Delphi FMX Android App Bundles: fixes Google Play's "low DEX optimization / obfuscation" warning with a tested MSBuild hook, before/after measurement and a mandatory start test. |
 
 **Claude Code** (this repository is a plugin marketplace):
