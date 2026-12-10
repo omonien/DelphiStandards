@@ -148,7 +148,7 @@ Der Ordner [plugins/](plugins/) enthält Skills für KI-Coding-Agenten: pro Them
 
 | Skill | Inhalt |
 | --- | --- |
-| [delphi-project](plugins/delphi-project/skills/delphi-project/SKILL.md) | Delphi-Projekte anlegen und pflegen: DPROJ-Validierung und -Normalisierung, Projektgerüst nach diesem Style Guide, Encoding-Prüfung (UTF-8 BOM + CRLF), DUnitX. Delphi 11–13. |
+| [delphi-project](plugins/delphi-project/skills/delphi-project/SKILL.md) | Delphi-Projekte anlegen und pflegen: DPROJ-Validierung und -Normalisierung, Projektgerüst nach diesem Style Guide, Encoding-Prüfung (UTF-8 BOM + CRLF), DUnitX, Linux64-Builds ohne in der IDE registriertes SDK und WSL als Testziel, Verweise auf die anderen Skills dieses Repositorys. Delphi 11–13. |
 | [delphi-android-r8](plugins/delphi-android-r8/skills/delphi-android-r8/SKILL.md) | R8 für Delphi-FMX-Android-App-Bundles: behebt die Google-Play-Warnung zu fehlender DEX-Optimierung/Obfuskierung mit einem getesteten MSBuild-Hook, Vorher-Nachher-Messung und verpflichtendem Starttest. |
 
 **Claude Code** (dieses Repository ist ein Plugin-Marktplatz):

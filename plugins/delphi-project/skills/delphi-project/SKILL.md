@@ -5,13 +5,23 @@ description: >
   files, touching DPROJ files, configuring build output, setting up git, encoding issues, naming
   conventions, DUnitX test projects, package/BPL creation, FMX or VCL applications, adding units
   to a project, managing search paths, version info, normalization before commit, or any question
-  about Delphi project structure or coding standards.
+  about Delphi project structure or coding standards. Also covers Linux64 builds and WSL test runs,
+  and points to the other DelphiStandards skills (see "Related Skills").
 ---
 
 # delphi-project Skill
 
 You are working on a Delphi project. Apply the rules and procedures in this skill to **all** Delphi
 work. No exceptions. Read the relevant reference documents when you need details.
+
+## Related Skills
+
+Check these skills in the DelphiStandards repository before solving a platform-specific problem yourself.
+Only skills that exist in `plugins/` are listed here; add new ones to this table.
+
+| Skill | Use when |
+|-------|----------|
+| [delphi-android-r8](../../../delphi-android-r8/skills/delphi-android-r8/SKILL.md) | A Delphi FMX Android app ships to Google Play as an AAB and Play Console warns about low or missing DEX optimization, shrinking or obfuscation, the DEX is over 10 MB, or the app crashes on start because `classes.dex` is incomplete. See also section 9. |
 
 ## Non-Negotiable Rules
 
@@ -471,6 +481,7 @@ from project-relative paths and used in git hooks.
 | `Delphi GitIgnore.txt` (repo root) | Curated .gitignore template |
 | `Delphi GitAttributes.txt` (repo root) | .gitattributes template with CRLF enforcement |
 | `assets/unit-header-template.txt` | Unit header XML Doc template |
+| `references/linux64.md` | Linux64 headless builds without an IDE-registered SDK, the Linux SDK, WSL as test target, FMXLinux notes |
 
 ---
 
@@ -505,3 +516,40 @@ python scripts/dproj_validate.py ProjectName.dproj
 ```bash
 python scripts/encoding_check.py src/ --fix
 ```
+
+---
+
+## 8. Linux (Linux64 and FMXLinux)
+
+Details, command lines and pitfalls: `references/linux64.md`. Verified on 2026-12-10 with Delphi 13
+(37.0) including the November Linux Patch and Ubuntu 24.04 in WSL.
+
+- **Headless builds without an IDE-registered SDK:** build with MSBuild and `/p:Platform=Linux64`, and
+  pass the SDK through `/p:Profile_sysroot=<SDK>` and
+  `/p:Profile_LibraryPath=<SDK>\usr\lib\x86_64-linux-gnu;<SDK>\lib\x86_64-linux-gnu;<SDK>\lib64`.
+  Without them the link fails with `unable to find library -lgcc_s, -lc, -ldl, -lpthread, -lm`.
+  For `dcclinux64` directly use `--syslibroot` and `--libpath`.
+- **Linux SDK:** a copy of the libraries and startup objects from a Linux system, including
+  `lib64/ld-linux-x86-64.so.2`. It can be pulled from WSL.
+- **WSL as test target:** WSL on the same Windows machine runs the ELF directly from the NTFS build
+  output (`wsl.exe -d <distro> -- /mnt/c/...`). No PAServer is needed for build, run and test.
+  PAServer for Linux is only for IDE deploy and debug. GUI apps (FMXLinux) need WSLg.
+- **FMXLinux:** install through GetIt. For parallel test runs give each FMX Linux instance its own `HOME`.
+- **Known issue (temporary, remove when fixed):** FMXLinux 1.84 rewrites `~/.fmxlinux/libfmux-1.0dev.so`
+  in place on every start, so starting a second FMX Linux app crashes the first one with `SIGSEGV`.
+  Reported as [RSS-6308](https://embt.atlassian.net/servicedesk/customer/portal/1/RSS-6308).
+  Workarounds: [blog post](https://www.developer-experts.net/en/blog/fmxlinux-libfmux-crash).
+- **WSL DNS:** with `generateResolvConf=false` and the systemd-resolved stub, DNS can have no upstream.
+  Fix in `references/linux64.md`, section 5.
+
+---
+
+## 9. Android: R8 / DEX Optimization
+
+For Android packaging, R8 or Google Play DEX optimization warnings, follow the
+[delphi-android-r8](../../../delphi-android-r8/skills/delphi-android-r8/SKILL.md) skill. It installs a
+tested MSBuild hook that runs R8 inside the Delphi build, then measures, verifies and start-tests the
+result.
+
+Background: [Android apps and R8: meeting Google Play's new DEX optimization rule](https://www.developer-experts.net/en/blog/delphi-android-r8-dex-optimierung)
+([Deutsch](https://www.developer-experts.net/de/blog/delphi-android-r8-dex-optimierung)).
