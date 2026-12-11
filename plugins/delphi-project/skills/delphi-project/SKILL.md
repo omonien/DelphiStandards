@@ -21,7 +21,7 @@ Only skills that exist in `plugins/` are listed here; add new ones to this table
 
 | Skill | Use when |
 |-------|----------|
-| [delphi-android-r8](../../../delphi-android-r8/skills/delphi-android-r8/SKILL.md) | A Delphi FMX Android app ships to Google Play as an AAB and Play Console warns about low or missing DEX optimization, shrinking or obfuscation, the DEX is over 10 MB, or the app crashes on start because `classes.dex` is incomplete. See also section 9. |
+| [delphi-android-r8](https://github.com/omonien/DelphiStandards/blob/master/plugins/delphi-android-r8/skills/delphi-android-r8/SKILL.md) | A Delphi FMX Android app ships to Google Play as an AAB and Play Console warns about low or missing DEX optimization, shrinking or obfuscation, the DEX is over 10 MB, or the app crashes on start because `classes.dex` is incomplete. See also section 9. |
 
 ## Non-Negotiable Rules
 
@@ -547,7 +547,8 @@ Details, command lines and pitfalls: `references/linux64.md`. Verified on 2026-1
 ## 9. Android: R8 / DEX Optimization
 
 For Android packaging, R8 or Google Play DEX optimization warnings, follow the
-[delphi-android-r8](../../../delphi-android-r8/skills/delphi-android-r8/SKILL.md) skill. It installs a
+[delphi-android-r8](https://github.com/omonien/DelphiStandards/blob/master/plugins/delphi-android-r8/skills/delphi-android-r8/SKILL.md) skill. In Claude Code, you can install it separately as `delphi-android-r8@delphi-standards`.
+It installs a
 tested MSBuild hook that runs R8 inside the Delphi build, then measures, verifies and start-tests the
 result.
 
