@@ -10,7 +10,7 @@
       "name": "delphi-project",
       "source": "./plugins/delphi-project",
       "description": "Create, maintain, and manage Delphi projects with professional quality — DPROJ management, coding standards, project scaffolding",
-      "version": "0.2.0"
+      "version": "0.2.1"
     },
     {
       "name": "delphi-android-r8",
