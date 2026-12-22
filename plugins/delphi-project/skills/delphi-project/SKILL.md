@@ -22,6 +22,7 @@ Only skills that exist in `plugins/` are listed here; add new ones to this table
 | Skill | Use when |
 |-------|----------|
 | [delphi-android-r8](https://github.com/omonien/DelphiStandards/blob/master/plugins/delphi-android-r8/skills/delphi-android-r8/SKILL.md) | A Delphi FMX Android app ships to Google Play as an AAB and Play Console warns about low or missing DEX optimization, shrinking or obfuscation, the DEX is over 10 MB, or the app crashes on start because `classes.dex` is incomplete. See also section 9. |
+| [delphi-ui](https://github.com/omonien/DelphiStandards/blob/master/plugins/delphi-ui/skills/delphi-ui/SKILL.md) | Any work on forms, `.dfm`/`.fmx` files, controls created in code, paint code, DX.FireUI screens or a design system / design tokens — and whenever a UI must look right on scaled (HighDPI) displays. |
 
 ## Non-Negotiable Rules
 

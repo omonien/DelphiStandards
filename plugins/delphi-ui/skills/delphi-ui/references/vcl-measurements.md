@@ -1,6 +1,6 @@
 # VCL scaling — measurements
 
-Part of the `delphi-highdpi` skill ([`../SKILL.md`](../SKILL.md)); read when a rule needs its
+Part of the `delphi-ui` skill ([`../SKILL.md`](../SKILL.md)); read when a rule needs its
 evidence or a case is not covered by the rules.
 
 Measured 2026-12-22 with `probe/` (Win64, Delphi 13 / BDS 37.0, process Per Monitor V2):

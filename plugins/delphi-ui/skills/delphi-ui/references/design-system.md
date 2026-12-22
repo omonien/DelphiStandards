@@ -1,6 +1,6 @@
 # A design system that carries across HTML, VCL, FMX and DX.FireUI
 
-Part of the `delphi-highdpi` skill ([`../SKILL.md`](../SKILL.md)); read when defining or
+Part of the `delphi-ui` skill ([`../SKILL.md`](../SKILL.md)); read when defining or
 reviewing a design system, design tokens or an HTML prototype that Delphi UIs are built from.
 
 A design system is portable when every value in it can be reproduced *exactly* by each

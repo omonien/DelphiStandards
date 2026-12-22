@@ -1,9 +1,9 @@
 ---
-name: delphi-highdpi
-description: Use when building, migrating or fixing Delphi UI (VCL forms/DFM, controls created in code, owner-draw, FMX, DX.FireUI) that must render precisely at 100 % and at scaled displays (125–350 %, HighDPI, per-monitor DPI) — and when a Delphi UI looks wrong on a scaled display - tiny or oversized fonts, text clipped, controls overlapping, sizes off from the design system, blurry icons or hairlines, "fine on the build machine, broken on the customer's 4K screen".
+name: delphi-ui
+description: Use when building, migrating, restyling or fixing a Delphi user interface - VCL forms and DFM files, controls created in code, owner-draw and custom controls, FMX forms, DX.FireUI screens - or when defining or implementing a design system / design tokens / an HTML prototype for a Delphi app. Also use when a Delphi UI looks wrong on a scaled display (HighDPI, 125-350 %, per-monitor DPI) - tiny or oversized fonts, clipped text, overlapping controls, sizes off from the design system, blurry icons or hairlines, "fine on the build machine, broken on the customer's 4K screen".
 ---
 
-# Delphi HighDPI — pixel-precise UI at every scale
+# Delphi UI — design-system-true and pixel-precise at every scale
 
 Every rule below was measured with the probe in `probe/` on Delphi 13 (BDS 37.0): a 96-PPI
 build host, a 192-PPI Windows 10 machine, and the 336-PPI (350 %) path through `WM_DPICHANGED`.

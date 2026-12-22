@@ -150,7 +150,7 @@ The [plugins/](plugins/) folder contains agent skills: a `SKILL.md` per topic pl
 | --- | --- |
 | [delphi-project](plugins/delphi-project/skills/delphi-project/SKILL.md) | Create and maintain Delphi projects: DPROJ validation and normalization, scaffolding following this style guide, encoding check (UTF-8 BOM + CRLF), DUnitX setup, Linux64 headless builds and WSL test runs, references to the other skills in this repository. Delphi 11–13. |
 | [delphi-android-r8](plugins/delphi-android-r8/skills/delphi-android-r8/SKILL.md) | R8 for Delphi FMX Android App Bundles: fixes Google Play's "low DEX optimization / obfuscation" warning with a tested MSBuild hook, before/after measurement and a mandatory start test. |
-| [delphi-highdpi](plugins/delphi-highdpi/skills/delphi-highdpi/SKILL.md) | Pixel-precise UI at 100 % and on scaled displays (125–350 %): measured rules for VCL forms and DFM files, controls created in code, owner-draw, FMX and DX.FireUI; probe programs that dump and verify real pixel values; a guide for design systems that carry across HTML, VCL, FMX and FireUI. Delphi 13. |
+| [delphi-ui](plugins/delphi-ui/skills/delphi-ui/SKILL.md) | Pixel-precise UI at 100 % and on scaled displays (125–350 %): measured rules for VCL forms and DFM files, controls created in code, owner-draw, FMX and DX.FireUI; probe programs that dump and verify real pixel values; a guide for design systems that carry across HTML, VCL, FMX and FireUI. Delphi 13. |
 
 **Claude Code** (this repository is a plugin marketplace):
 
@@ -158,7 +158,7 @@ The [plugins/](plugins/) folder contains agent skills: a `SKILL.md` per topic pl
 /plugin marketplace add omonien/DelphiStandards
 /plugin install delphi-project@delphi-standards
 /plugin install delphi-android-r8@delphi-standards
-/plugin install delphi-highdpi@delphi-standards
+/plugin install delphi-ui@delphi-standards
 ```
 
 **Cursor, grok CLI, Codex and other agents** read instructions from the repository they work in. Clone this repository (or add it as a submodule, e.g. `tools/DelphiStandards`) and point to the skills from your project's `AGENTS.md` (or `CLAUDE.md`):
@@ -169,7 +169,7 @@ For Delphi project and DPROJ work follow tools/DelphiStandards/plugins/delphi-pr
 For Android packaging, R8 or Google Play DEX warnings follow
 tools/DelphiStandards/plugins/delphi-android-r8/skills/delphi-android-r8/SKILL.md.
 For forms, DFM/FMX files, paint code and anything that must look right on scaled displays follow
-tools/DelphiStandards/plugins/delphi-highdpi/skills/delphi-highdpi/SKILL.md.
+tools/DelphiStandards/plugins/delphi-ui/skills/delphi-ui/SKILL.md.
 Read the whole SKILL.md before acting; its scripts are in the scripts/ folder next to it.
 ```
 

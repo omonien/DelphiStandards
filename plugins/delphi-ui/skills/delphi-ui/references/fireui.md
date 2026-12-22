@@ -1,6 +1,6 @@
 # DX.FireUI — precise rendering at every scale
 
-Part of the `delphi-highdpi` skill ([`../SKILL.md`](../SKILL.md)); read when working on a
+Part of the `delphi-ui` skill ([`../SKILL.md`](../SKILL.md)); read when working on a
 [DX.FireUI](https://github.com/omonien/DX.FireUI) application or on its Windows host.
 
 DX.FireUI has no VCL/FMX back end: a view builds a scene (draw list of box, frame, line,

@@ -1,6 +1,6 @@
 # FMX — precise rendering at every scale (Windows)
 
-Part of the `delphi-highdpi` skill ([`../SKILL.md`](../SKILL.md)); read when building or
+Part of the `delphi-ui` skill ([`../SKILL.md`](../SKILL.md)); read when building or
 hand-writing FireMonkey forms. Measured with `probe-fmx/` on Delphi 13: 96 PPI and a real
 192-PPI window (Direct2D, GDI+ and Skia canvases); fractional scales only emulated
 (`SetForcedScale`, offscreen) — treat those rows as indicative.
