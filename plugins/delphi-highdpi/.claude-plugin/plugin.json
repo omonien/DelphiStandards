@@ -1,0 +1,11 @@
+{
+  "name": "delphi-highdpi",
+  "description": "Pixel-precise Delphi UI at 100 % and on scaled (HighDPI) displays — measured rules for VCL forms/DFM, code-built controls, owner-draw, FMX and DX.FireUI, with probe programs and a portable design-system guide",
+  "version": "1.0.0",
+  "author": {
+    "name": "Olaf Monien",
+    "email": "olaf@monien.net"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/omonien/DelphiStandards"
+}

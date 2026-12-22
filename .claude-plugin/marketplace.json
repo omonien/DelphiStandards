@@ -1,6 +1,6 @@
 {
   "name": "delphi-standards",
-  "description": "Agent skills for Delphi / RAD Studio development — project and DPROJ management, and R8 / Google Play DEX optimization for FMX Android apps",
+  "description": "Agent skills for Delphi / RAD Studio development — project and DPROJ management, R8 / Google Play DEX optimization for FMX Android apps, and pixel-precise HighDPI user interfaces",
   "owner": {
     "name": "Olaf Monien",
     "email": "olaf@monien.net"
@@ -16,6 +16,12 @@
       "name": "delphi-android-r8",
       "source": "./plugins/delphi-android-r8",
       "description": "R8 for Delphi FMX Android App Bundles — fixes Google Play's DEX optimization/obfuscation warning with a tested MSBuild hook, verification and mandatory start test",
+      "version": "1.0.0"
+    },
+    {
+      "name": "delphi-highdpi",
+      "source": "./plugins/delphi-highdpi",
+      "description": "Pixel-precise Delphi UI at 100 % and on scaled (HighDPI) displays — measured rules for VCL, FMX and DX.FireUI with probe programs and a portable design-system guide",
       "version": "1.0.0"
     }
   ]
