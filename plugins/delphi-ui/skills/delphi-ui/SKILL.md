@@ -103,6 +103,29 @@ So: **`Font.Height` in design px with pattern A, never `Font.Size` before the Pa
 Use one pattern per unit. Positions that depend on other controls (`Other.Left + Other.Width`)
 are device values — only valid in pattern B.
 
+**Every pixel-valued property is a geometry value — not only `Left/Top/Width/Height`.**
+`VertScrollBar.Range`, `TSplitter.MinSize`, `DefaultRowHeight`, `ColWidths[]`, `ItemHeight`,
+`Constraints.Min*`, `Margins`, `Padding`, tab stops and indents follow the same table: set
+after the Parent they need `ScaleValue`. `ScrollBox.VertScrollBar.Range := Y + 20` with `Y`
+counted in design px gives half the range at 200 % — the lower content is unreachable and no
+scroll bar appears. Whether the VCL rescales such a property on a later DPI change differs
+per property: compute it from a stored design value in `ChangeScale`, or measure it.
+
+**Layout code runs again after a DPI change.** Positions computed from `ClientWidth` (right-
+aligned button rows, overflow toolbars, last-column fill) are only multiplied by the VCL on
+`WM_DPICHANGED` while the window gets a new size: call the layout routine from `Resize` /
+`OnResize` and from `ChangeScale`, or use `Align` / `Anchors` / `TFlowPanel` so there is
+nothing to recompute. A layout that is called once from the constructor is a defect.
+
+**Controls whose height follows the font** (`TComboBox`, `TEdit` with `AutoSize`,
+`TDateTimePicker`): assigning `Height` has no effect, and the result is not
+`token × scale` (measured: an `AutoSize` edit with a 20-px font is 40 px at 192 PPI, not 46).
+That is not an "exception" to wave through: a combo box that is lower than the edit next to
+it is a visible defect. Either turn the automatism off (`AutoSize := False` on edits), or give
+the control a style whose height you own (owner-draw combo with `ItemHeight`), or derive the
+design system's control height from what the native control really renders — and then
+measure that all controls in a row have the same height at every PPI.
+
 **Forms without a DFM.** `TForm.CreateNew` is *not scaled at all* (measured: 640×368 design
 px stay 640×368 device px at 192 PPI; a later monitor change then scales it, so it differs
 per monitor). Build it in design pixels and scale once:
@@ -151,6 +174,12 @@ after it has its Parent and repeat it in `ChangeScale`.
 - Icons: `TImageCollection` + `TVirtualImageList` (scales 16 → 32 → 56 automatically);
   source images as SVG or at least at 3.5× the design size. A plain `TImageList` stays 16 px.
   Never stretch one small PNG with `Draw(Rect…)`.
+  Hand-rolled size tables are where this breaks: every colour/state variant must exist in
+  **every** size the lookup can return (16-px icon: 20 at 125 %, 24, 28, 32, 40 at 250 %,
+  56 at 350 %), and a missing variant must fail loudly instead of falling back to another
+  colour — a dark icon on a dark bar is invisible, and only at the factors nobody tested.
+- A `ChangeScale` override recomputes from the stored design values and must not reset what
+  callers or the user changed (a caller's own row height, column widths the user dragged).
 
 ## 5. Design-system tokens
 
@@ -195,7 +224,20 @@ A build, a smoke test and a 96-PPI screenshot do not show scaling defects.
    `Left/Top/Width/Height` yourself is not a test of anything.
 3. Compare **numbers, not impressions**: dump each control's bounds and `Font.Height` and
    assert `actual = Round(token × PPI / 96)` (±1 px), as `probe/analyze.py` does.
-4. Expected font heights for a 13-px body token: 96 → −13, 120 → −16, 144 → −20, 168 → −23,
+4. The expected value belongs to **the control**, from a specification (control → token):
+   "any token ± 1" passes almost every number at 200 % and proves nothing. Compare the whole
+   bounds (left, top, width, height), not only heights and fonts, and also assert that
+   - no visible child lies outside its parent's client rectangle (lost buttons after a
+     DPI change),
+   - no two siblings overlap, and no non-wrapping label is narrower than its text,
+   - a scroll box's range reaches the bottom edge of its lowest child,
+   - controls that sit in one row have the same height,
+   - the icon resource actually loaded has the requested size and colour variant.
+5. **Look at the screenshots** at each PPI before reporting — clipped text, doubled header
+   rows, missing icons and overlaps are found by eye in seconds. A report of "0 deviations"
+   next to a screenshot that shows a defect means the analyzer is wrong, not the screenshot.
+   Never file a visible defect as a "known exception".
+6. Expected font heights for a 13-px body token: 96 → −13, 120 → −16, 144 → −20, 168 → −23,
    192 → −26, 336 → −46.
 
 The probe (`probe/README.md`) is a ready-made reference: build it, run it on the target
@@ -209,5 +251,10 @@ machine, read the deviations.
 - `TForm.CreateNew` without `ScaleForCurrentDPI`.
 - Pixel literals in paint code without `ScaleValue`.
 - "Verified at 150 %" by a home-made simulation, or only on the build host.
+- A pixel literal assigned to *any* property after the Parent is set (`Range`, `MinSize`,
+  `DefaultRowHeight`, …) without `ScaleValue`.
+- A layout routine that runs only once; `OnResize := nil`.
+- An analyzer that reports 0 errors while a screenshot shows clipping, overlap or missing icons;
+  a deviation relabelled as "exception".
 - The UI looks right on one machine and wrong on another → a design/device value mix (rule 3)
   or a missing manifest (rule 1); do not compensate with per-machine correction factors.

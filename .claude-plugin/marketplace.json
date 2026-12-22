@@ -22,7 +22,7 @@
       "name": "delphi-ui",
       "source": "./plugins/delphi-ui",
       "description": "Delphi user interfaces true to a design system and pixel-precise at 100 % and on scaled (HighDPI) displays — measured rules for VCL, FMX and DX.FireUI, probe programs, and a guide for design systems that carry across HTML and all three",
-      "version": "1.0.0"
+      "version": "1.1.0"
     }
   ]
 }
