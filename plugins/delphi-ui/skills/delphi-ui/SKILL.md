@@ -180,6 +180,18 @@ after it has its Parent and repeat it in `ChangeScale`.
   colour — a dark icon on a dark bar is invisible, and only at the factors nobody tested.
 - A `ChangeScale` override recomputes from the stored design values and must not reset what
   callers or the user changed (a caller's own row height, column widths the user dragged).
+- **Symbols are icons, never text glyphs.** A caption of `<`, `>`, `×`, `…`, `▼` or `⌫` is
+  drawn at the *text* size, so it scales with the font token instead of the icon token and
+  looks tiny next to real icons. Chevrons, close, back-space, drop-down arrows come from the
+  icon set at an icon token.
+- **Text in a fixed-height row is centred explicitly.** A `TLabel` with `AutoSize = False`
+  draws at the top (`Layout = tlTop`); in a bar that is taller than the text it hangs too high,
+  and the offset grows with the factor. Set `Layout := tlCenter` (or `DT_VCENTER or
+  DT_SINGLELINE` when painting) on every single-line label, status-bar cell and caption of
+  fixed height.
+- **Equal cells are divided, not auto-fitted.** A raster of equivalent columns (calendar week,
+  key pad, tile grid) gets `Width div N` with the remainder spread over the last columns;
+  content-based auto-sizing belongs to data tables and makes such a raster ragged.
 
 ## 5. Design-system tokens
 
@@ -232,12 +244,17 @@ A build, a smoke test and a 96-PPI screenshot do not show scaling defects.
    - no two siblings overlap, and no non-wrapping label is narrower than its text,
    - a scroll box's range reaches the bottom edge of its lowest child,
    - controls that sit in one row have the same height,
+   - single-line text in a fixed-height label or bar is vertically centred (dump the label's
+     `Layout`),
+   - columns of an equal-cell raster differ by at most 1 px,
    - the icon resource actually loaded has the requested size and colour variant.
 5. **Look at the screenshots** at each PPI before reporting — clipped text, doubled header
    rows, missing icons and overlaps are found by eye in seconds. A report of "0 deviations"
    next to a screenshot that shows a defect means the analyzer is wrong, not the screenshot.
    Never file a visible defect as a "known exception".
-6. Expected font heights for a 13-px body token: 96 → −13, 120 → −16, 144 → −20, 168 → −23,
+6. **Dialogs, popups and drop-down menus are part of the matrix.** Main views alone leave
+   every modal form unmeasured; give the dump/screenshot mode a switch that opens each one.
+7. Expected font heights for a 13-px body token: 96 → −13, 120 → −16, 144 → −20, 168 → −23,
    192 → −26, 336 → −46.
 
 The probe (`probe/README.md`) is a ready-made reference: build it, run it on the target
@@ -254,6 +271,9 @@ machine, read the deviations.
 - A pixel literal assigned to *any* property after the Parent is set (`Range`, `MinSize`,
   `DefaultRowHeight`, …) without `ScaleValue`.
 - A layout routine that runs only once; `OnResize := nil`.
+- A button whose caption is a symbol character instead of an icon.
+- A fixed-height label or status-bar cell without `tlCenter`.
+- A measurement matrix that covers the main views but no dialog.
 - An analyzer that reports 0 errors while a screenshot shows clipping, overlap or missing icons;
   a deviation relabelled as "exception".
 - The UI looks right on one machine and wrong on another → a design/device value mix (rule 3)
