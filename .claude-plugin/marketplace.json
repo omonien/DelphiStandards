@@ -1,16 +1,16 @@
 {
   "name": "delphi-standards",
-  "description": "Agent skills for Delphi / RAD Studio development — project and DPROJ management, R8 / Google Play DEX optimization for FMX Android apps, and design-system-true, HighDPI-precise user interfaces",
+  "description": "Agent skills for Delphi / RAD Studio development — normative coding and project rules with DPROJ tooling, R8 / Google Play DEX optimization for FMX Android apps, and design-system-true, HighDPI-precise user interfaces",
   "owner": {
     "name": "Olaf Monien",
     "email": "olaf@monien.net"
   },
   "plugins": [
     {
-      "name": "delphi-project",
-      "source": "./plugins/delphi-project",
-      "description": "Create, maintain, and manage Delphi projects with professional quality — DPROJ management, coding standards, project scaffolding",
-      "version": "0.2.2"
+      "name": "delphi",
+      "source": "./plugins/delphi",
+      "description": "The normative Delphi rule set for agents — encoding, coding style (the Delphi Style Guide as rules), project layout, DPROJ validation and normalization, VersionInfo, unit headers, DUnitX, build and test recipe. Replaces delphi-project.",
+      "version": "1.0.0"
     },
     {
       "name": "delphi-android-r8",

@@ -144,11 +144,11 @@ chmod +x ./DelphiBuildDPROJ.sh
 
 ## Agent-Skills (Claude Code, Cursor, grok CLI, Codex)
 
-Der Ordner [plugins/](plugins/) enthält Skills für KI-Coding-Agenten: pro Thema eine `SKILL.md` mit Skripten und Referenzen, die einem Agenten genau vorgeben, wie eine Delphi-spezifische Aufgabe zu erledigen ist. Sie bauen auf dem Style Guide und den Git-Vorlagen dieses Repositorys auf.
+Der Ordner [plugins/](plugins/) enthält Skills für KI-Coding-Agenten: pro Thema eine `SKILL.md` mit Skripten und Referenzen, die einem Agenten genau vorgeben, wie eine Delphi-spezifische Aufgabe zu erledigen ist. Der Skill `delphi` ist das maßgebliche Regelwerk dieses Repositorys in einer Form, der Agenten folgen können; der Style Guide ist die lesbare Fassung seines Coding-Style-Teils für Menschen. Weichen beide einmal voneinander ab, gilt der Skill, und der Style Guide wird korrigiert.
 
 | Skill | Inhalt |
 | --- | --- |
-| [delphi-project](plugins/delphi-project/skills/delphi-project/SKILL.md) | Delphi-Projekte anlegen und pflegen: DPROJ-Validierung und -Normalisierung, Projektgerüst nach diesem Style Guide, Encoding-Prüfung (UTF-8 BOM + CRLF), DUnitX, Linux64-Builds ohne in der IDE registriertes SDK und WSL als Testziel, Verweise auf die anderen Skills dieses Repositorys. Delphi 11–13. |
+| [delphi](plugins/delphi/skills/delphi/SKILL.md) | Das Regelwerk für alle Delphi-Arbeiten: Encoding (UTF-8 BOM + CRLF), Coding Style, Projektstruktur, Ausgabepfade, DPROJ-Bearbeitung mit Skripten zur Validierung und Normalisierung, VersionInfo, Unit-Header, DUnitX, Build- und Testablauf, Linux64-Builds ohne in der IDE registriertes SDK und WSL als Testziel. Referenzen bei Bedarf für Projektvorlagen, das DPROJ-Format der IDE, FireDAC, Threading und Debugging. Delphi 11–13. |
 | [delphi-android-r8](plugins/delphi-android-r8/skills/delphi-android-r8/SKILL.md) | R8 für Delphi-FMX-Android-App-Bundles: behebt die Google-Play-Warnung zu fehlender DEX-Optimierung/Obfuskierung mit einem getesteten MSBuild-Hook, Vorher-Nachher-Messung und verpflichtendem Starttest. |
 | [delphi-ui](plugins/delphi-ui/skills/delphi-ui/SKILL.md) | Pixelgenaue UI bei 100 % und auf skalierten Displays (125–350 %): gemessene Regeln für VCL-Formulare und DFM-Dateien, im Code erzeugte Controls, Owner-Draw, FMX und DX.FireUI; Mess-Programme, die echte Pixelwerte ausgeben und prüfen; Leitfaden für Design-Systeme, die über HTML, VCL, FMX und FireUI tragen. Delphi 13. |
 
@@ -156,16 +156,18 @@ Der Ordner [plugins/](plugins/) enthält Skills für KI-Coding-Agenten: pro Them
 
 ```text
 /plugin marketplace add omonien/DelphiStandards
-/plugin install delphi-project@delphi-standards
+/plugin install delphi@delphi-standards
 /plugin install delphi-android-r8@delphi-standards
 /plugin install delphi-ui@delphi-standards
 ```
+
+`delphi` ersetzt das bisherige Plugin `delphi-project`. Wer dieses installiert hatte, entfernt es (`/plugin uninstall delphi-project@delphi-standards`) und installiert `delphi`. Die generierte `delphi.md` und die Overrides in `delphi-project.json` entfallen: Projektspezifische Abweichungen gehören in die `CLAUDE.md` oder `AGENTS.md` des eigenen Projekts.
 
 **Cursor, grok CLI, Codex und andere Agenten** lesen ihre Anweisungen aus dem Repository, in dem sie arbeiten. Dieses Repository klonen (oder als Submodul einbinden, z. B. `tools/DelphiStandards`) und in der `AGENTS.md` (oder `CLAUDE.md`) des eigenen Projekts auf die Skills verweisen:
 
 ```markdown
 ## Delphi skills
-For Delphi project and DPROJ work follow tools/DelphiStandards/plugins/delphi-project/skills/delphi-project/SKILL.md.
+For all Delphi work follow tools/DelphiStandards/plugins/delphi/skills/delphi/SKILL.md.
 For Android packaging, R8 or Google Play DEX warnings follow
 tools/DelphiStandards/plugins/delphi-android-r8/skills/delphi-android-r8/SKILL.md.
 For forms, DFM/FMX files, paint code and anything that must look right on scaled displays follow
