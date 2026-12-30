@@ -110,7 +110,7 @@ Output paths are written relative to the project file; the examples assume a pro
 
 **DCC_Namespace by framework:**
 - VCL: `System;Xml;Data;Datasnap;Web;Soap;Vcl;Vcl.Imaging;Vcl.Touch;Vcl.Samples;Vcl.Shell`
-- FMX: `System;Xml;Data;Datasnap;Web;Soap;FMX;FMX.Surfaces;FMX.Import`
+- FMX: `System;Xml;Data;Datasnap;Web;Soap` (as the IDE writes it; FMX units are referenced by their full names)
 - Console/None: `System;Xml;Data;Datasnap;Web;Soap`
 
 ---

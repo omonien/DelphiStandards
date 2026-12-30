@@ -8,8 +8,15 @@ Rules enforced:
                                   non-ASCII byte (the IDE writes pure-ASCII ones without BOM)
   .dfm, .fmx, .dproj, .groupproj — must have CRLF line endings (no BOM requirement)
 
-Nested repositories (git submodules such as libs/DUnitX) are skipped: they are external
-code and must never be rewritten by --fix.
+  .dfm, .fmx                    — additionally no raw non-ASCII bytes (reported, not fixed);
+                                  binary form files are skipped untouched
+
+--fix adds a BOM only to files that are valid UTF-8. A legacy ANSI file is reported and
+left alone: a BOM in front of ANSI bytes would corrupt its umlauts.
+
+When scanning a directory, repositories nested below it (git submodules such as
+libs/DUnitX) are skipped: they are external code. Pointing the tool at a path inside
+such a repository checks it like any other.
 
 Usage:
   python encoding_check.py <dir>              # Check all files recursively
@@ -20,7 +27,7 @@ Usage:
 
 Exit codes:
   0  All files OK (or all issues fixed when --fix is used)
-  1  Issues found and not fixed (requires --fix to resolve)
+  1  Issues found and not fixed (run --fix, or convert by hand what --fix cannot)
 """
 
 import sys
@@ -41,6 +48,12 @@ BOM_ONLY_IF_NON_ASCII = frozenset({'.dpr', '.dpk'})
 # Extensions that require CRLF line endings
 CRLF_EXTENSIONS = frozenset({'.pas', '.dpr', '.dpk', '.dfm', '.fmx', '.dproj', '.groupproj'})
 
+# Form files: text format expected; non-ASCII characters only as #<n> codepoints
+FORM_EXTENSIONS = frozenset({'.dfm', '.fmx'})
+
+# First bytes of a binary form file (resource header or bare TPF0 stream)
+BINARY_FORM_SIGNATURES = (b'TPF0', b'\xff\x0a')
+
 # All extensions this tool cares about
 ALL_EXTENSIONS = BOM_EXTENSIONS | CRLF_EXTENSIONS
 
@@ -52,6 +65,9 @@ class FileStatus(NamedTuple):
     has_lone_lf: bool     # LF not preceded by CR — indicates LF-only or mixed endings
     needs_bom: bool       # Whether BOM is required for this extension
     needs_crlf: bool      # Whether CRLF is required for this extension
+    not_utf8: bool = False        # Bytes are not valid UTF-8 (legacy ANSI, UTF-16)
+    raw_non_ascii: bool = False   # Text form file with raw non-ASCII bytes
+    binary: bool = False          # Binary form file — nothing is checked or changed
 
     @property
     def bom_ok(self) -> bool:
@@ -63,15 +79,26 @@ class FileStatus(NamedTuple):
 
     @property
     def ok(self) -> bool:
-        return self.bom_ok and self.crlf_ok
+        return self.bom_ok and self.crlf_ok and not self.raw_non_ascii
 
     @property
     def issues(self) -> list[str]:
         problems = []
         if not self.bom_ok:
-            problems.append('missing UTF-8 BOM')
+            if self.not_utf8:
+                problems.append(
+                    'not valid UTF-8 (legacy ANSI or UTF-16) — convert to UTF-8 with BOM '
+                    'in the IDE or an editor; --fix does not touch the encoding'
+                )
+            else:
+                problems.append('missing UTF-8 BOM')
         if not self.crlf_ok:
             problems.append('LF-only line endings (CRLF required)')
+        if self.raw_non_ascii:
+            problems.append(
+                "raw non-ASCII bytes in a form file — write them as #<n> codepoints "
+                "(e.g. 'Stra'#223'e'); not fixed automatically"
+            )
         return problems
 
 
@@ -84,9 +111,23 @@ def inspect_file(filepath: Path) -> FileStatus:
     with open(filepath, 'rb') as fh:
         content = fh.read()
 
+    # Binary form files (Delphi 5-era default, still loadable): bytes must stay as they are.
+    if ext in FORM_EXTENSIONS and content.startswith(BINARY_FORM_SIGNATURES):
+        return FileStatus(filepath, False, False, False, False, False, binary=True)
+
     has_bom = content.startswith(UTF8_BOM)
     if needs_bom and ext in BOM_ONLY_IF_NON_ASCII and content.isascii():
         needs_bom = False
+
+    try:
+        content.decode('utf-8')
+        not_utf8 = False
+    except UnicodeDecodeError:
+        not_utf8 = True
+
+    # UTF-16 encodes a line break as two bytes each; byte-wise CRLF logic would corrupt it.
+    if content.startswith((b'\xff\xfe', b'\xfe\xff')):
+        needs_crlf = False
 
     # Detect line endings
     # has_lone_lf = True means there is at least one LF not preceded by CR
@@ -100,6 +141,8 @@ def inspect_file(filepath: Path) -> FileStatus:
         has_lone_lf=has_lone_lf,
         needs_bom=needs_bom,
         needs_crlf=needs_crlf,
+        not_utf8=not_utf8,
+        raw_non_ascii=ext in FORM_EXTENSIONS and not content.isascii(),
     )
 
 
@@ -108,7 +151,8 @@ def fix_file(status: FileStatus) -> bool:
     Fix encoding issues in a file.
 
     Returns True if the file was modified.
-    Writes UTF-8 BOM if required and missing.
+    Writes UTF-8 BOM if required, missing, and the content is valid UTF-8 — a BOM in
+    front of ANSI bytes would declare an encoding the file does not have.
     Converts line endings to CRLF if required and LF-only/mixed.
     """
     if status.ok:
@@ -120,7 +164,7 @@ def fix_file(status: FileStatus) -> bool:
     original = content
 
     # Add BOM if missing and required
-    if status.needs_bom and not status.has_bom:
+    if status.needs_bom and not status.has_bom and not status.not_utf8:
         content = UTF8_BOM + content
 
     # Normalize to CRLF if required and there are lone LFs
@@ -191,7 +235,9 @@ Rules:
   .pas                            UTF-8 BOM required + CRLF required
   .dpr / .dpk                     CRLF required; BOM required once the file is not pure ASCII
   .dfm / .fmx / .dproj / .groupproj  CRLF required (no BOM requirement)
-  Nested repositories (git submodules) are skipped.
+  .dfm / .fmx                     no raw non-ASCII bytes; binary forms are skipped
+  Repositories nested below the scanned directory (git submodules) are skipped.
+  --fix never adds a BOM to a file that is not valid UTF-8.
 
 Examples:
   python encoding_check.py src/                    Check all files
@@ -230,6 +276,7 @@ Examples:
 
     issues: list[FileStatus] = []
     fixed_count = 0
+    unfixed_count = 0
 
     for filepath in files:
         try:
@@ -252,9 +299,15 @@ Examples:
                     fixed_count += 1
                     if not args.summary:
                         print(f'       -> Fixed')
+                # Some issues need a human: ANSI sources, raw non-ASCII in form files.
+                if not inspect_file(filepath).ok:
+                    unfixed_count += 1
+                    if not args.summary:
+                        print(f'       -> Needs manual work')
         else:
             if args.verbose and not args.summary:
-                print(f'[OK]   {filepath}')
+                label = '[SKIP]' if status.binary else '[OK]  '
+                print(f'{label} {filepath}')
 
     # Summary
     total = len(files)
@@ -265,12 +318,14 @@ Examples:
 
     print(f'Checked {total} file(s): {issue_count} issue(s) found', end='')
     if args.fix:
-        print(f', {fixed_count} fixed')
+        print(f', {fixed_count} fixed, {unfixed_count} need manual work')
     else:
         print()
 
     if issue_count > 0 and not args.fix:
         print('Run with --fix to automatically correct issues.')
+        sys.exit(1)
+    if unfixed_count > 0:
         sys.exit(1)
 
     sys.exit(0)

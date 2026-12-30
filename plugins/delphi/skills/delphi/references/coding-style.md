@@ -191,7 +191,7 @@ They do **not** fit `of object` event types. This does not compile (E2010 Incomp
 'Procedure'), because `TNotifyEvent` is a method pointer:
 
 ```pascal
-LButton.OnClick := procedure(Sender: TObject)   // E2010
+ButtonRun.OnClick := procedure(Sender: TObject)   // E2010
   begin
     ShowMessage('clicked');
   end;
@@ -203,7 +203,7 @@ Give the event a real method instead. Verified with Delphi 13.
 
 ```pascal
 const
-  cCustomerQuery = '''
+  scCustomerQuery = '''
     SELECT c.id, c.name, o.order_date
     FROM customers c
     LEFT JOIN orders o ON c.id = o.customer_id

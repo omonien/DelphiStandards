@@ -19,11 +19,15 @@ templates has been round-tripped through the IDE — open a new project there on
 | `{{PROJECT_NAME}}` | project name without extension, dots allowed: `DX.Sample.App` |
 | `{{SANITIZED_NAME}}` | project name with every non-identifier character replaced by `_`: `DX_Sample_App` |
 | `{{PROJECT_VERSION}}` | `ProjectVersion` of the target Delphi, see [`dproj-format.md`](dproj-format.md) |
-| `{{COMPANY}}`, `{{PRODUCT}}`, `{{DESCRIPTION}}`, `{{YEAR}}` | VersionInfo values, SKILL.md §6 |
+| `{{COMPANY}}`, `{{COPYRIGHT_HOLDER}}`, `{{PRODUCT}}`, `{{DESCRIPTION}}`, `{{YEAR}}` | VersionInfo values, SKILL.md §6 |
 | `{{EXT}}` | `exe`, `bpl` or `dll` |
 
 Write every file as UTF-8 with BOM and CRLF (the `.dfm`/`.fmx` without BOM) and check with
 `python scripts/encoding_check.py`.
+
+Every `.dpr` and `.pas` made from these templates starts with the unit header (SKILL.md §8), and its public types
+and methods get XML doc comments (§2.7). Both are left out below to keep the templates short. A `.dpk` gets no
+header (§8.1).
 
 ---
 
@@ -112,7 +116,7 @@ end.
         <DCC_Namespace>System;Xml;Data;Datasnap;Web;Soap;$(DCC_Namespace)</DCC_Namespace>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
         <VerInfo_Locale>1033</VerInfo_Locale>
-        <VerInfo_Keys>CompanyName={{COMPANY}};FileDescription={{DESCRIPTION}};FileVersion=1.0.0.0;InternalName={{PROJECT_NAME}};LegalCopyright=Copyright © {{YEAR}} {{COMPANY}};LegalTrademarks=;OriginalFilename={{PROJECT_NAME}}.{{EXT}};ProductName={{PRODUCT}};ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
+        <VerInfo_Keys>CompanyName={{COMPANY}};FileDescription={{DESCRIPTION}};FileVersion=1.0.0.0;InternalName={{PROJECT_NAME}};LegalCopyright=Copyright © {{YEAR}} {{COPYRIGHT_HOLDER}};LegalTrademarks=;OriginalFilename={{PROJECT_NAME}}.{{EXT}};ProductName={{PRODUCT}};ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Base_Win32)'!=''">
         <DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;Bde;$(DCC_Namespace)</DCC_Namespace>
@@ -183,7 +187,7 @@ end.
                     <VersionInfoKeys Name="FileDescription">{{DESCRIPTION}}</VersionInfoKeys>
                     <VersionInfoKeys Name="FileVersion">1.0.0.0</VersionInfoKeys>
                     <VersionInfoKeys Name="InternalName">{{PROJECT_NAME}}</VersionInfoKeys>
-                    <VersionInfoKeys Name="LegalCopyright">Copyright © {{YEAR}} {{COMPANY}}</VersionInfoKeys>
+                    <VersionInfoKeys Name="LegalCopyright">Copyright © {{YEAR}} {{COPYRIGHT_HOLDER}}</VersionInfoKeys>
                     <VersionInfoKeys Name="LegalTrademarks"/>
                     <VersionInfoKeys Name="OriginalFilename">{{PROJECT_NAME}}.{{EXT}}</VersionInfoKeys>
                     <VersionInfoKeys Name="ProductName">{{PRODUCT}}</VersionInfoKeys>
@@ -334,12 +338,23 @@ end.
 
 **`.dproj` — differences to the console template:** `AppType` `Package`, `MainSource` `{{PROJECT_NAME}}.dpk`,
 `Borland.ProjectType` `Package`, `{{EXT}}` `bpl`, `DLL` `True` in the VersionInfo block, no `DCC_ConsoleTarget`.
-Output for an IDE-loaded package (SKILL.md §5.1):
+The IDE also writes package metadata into the `Base` settings group: `<GenPackage>true</GenPackage>`,
+`<GenDll>true</GenDll>` and, for a design-time-only package, `<DesignOnlyPackage>true</DesignOnlyPackage>`
+(`<RuntimeOnlyPackage>` for a runtime-only one). A design-time package that uses the ToolsAPI lists `designide`
+under `requires`. These differences are not build-verified — create the package in the IDE where you can.
+
+Output for an IDE-loaded package (SKILL.md §5.1): Win32 in the base folders, every other platform in its own
+subfolder, so the BPLs do not overwrite each other.
 
 ```xml
+<!-- Base settings group -->
+<DCC_DcuOutput>..\build\$(Platform)\$(Config)\dcu</DCC_DcuOutput>
+<!-- Base_Win32 settings group -->
 <DCC_BplOutput>$(BDSCOMMONDIR)\Bpl</DCC_BplOutput>
 <DCC_DcpOutput>$(BDSCOMMONDIR)\Dcp</DCC_DcpOutput>
-<DCC_DcuOutput>..\build\$(Platform)\$(Config)\dcu</DCC_DcuOutput>
+<!-- Base_Win64 settings group -->
+<DCC_BplOutput>$(BDSCOMMONDIR)\Bpl\$(Platform)</DCC_BplOutput>
+<DCC_DcpOutput>$(BDSCOMMONDIR)\Dcp\$(Platform)</DCC_DcpOutput>
 ```
 
 ---
@@ -457,15 +472,21 @@ uses
   System.SysUtils,
   System.Classes;
 
+function AddNumbers(AFirst, ASecond: Integer): Integer; stdcall;
+begin
+  Result := AFirst + ASecond;
+end;
+
 exports
-  // exported routines
+  AddNumbers;
 
 begin
 end.
 ```
 
 **`.dproj` — differences to the console template:** `AppType` `Library`, `{{EXT}}` `dll`, `DLL` `True` in the
-VersionInfo block, no `DCC_ConsoleTarget`.
+VersionInfo block, no `DCC_ConsoleTarget`. The IDE also writes `<GenDll>true</GenDll>` into the `Base` settings
+group.
 
 ---
 

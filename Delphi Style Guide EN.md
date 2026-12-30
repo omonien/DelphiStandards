@@ -201,7 +201,7 @@ Uppercase inside braces, not indented. Nested directives may be indented for rea
 
 - One statement per line
 - `begin`/`end` on their own lines
-- Prefer `begin..end` even for single statements, except simple ones like `raise`, `exit`, `continue`, `break`
+- Use `begin..end` even for single statements, except simple ones like `raise`, `exit`, `continue`, `break`
 
 ```pascal
 // Preferred - with begin..end
@@ -667,8 +667,7 @@ end;
 // Cleanup code in finalization
 finalization
   try
-    if Assigned(GResolver) then
-      FreeAndNil(GResolver);
+    FreeAndNil(GResolver);
   except
     // Silently ignore - finalization must complete
   end;
@@ -807,7 +806,9 @@ end;
 procedure TForm1.DoCancel;
 begin
   if ConfirmExit then
+  begin
     Close;
+  end;
 end;
 ```
 
@@ -817,7 +818,7 @@ end;
 
 ### 7.1 WITH constructs
 
-Avoid the `with` statement.
+Do not use the `with` statement.
 
 ```pascal
 // Avoid
@@ -1159,7 +1160,9 @@ begin
   // Also useful for other variables
   var LResult := CalculateSomething;
   if LResult > 0 then
+  begin
     ProcessResult(LResult);
+  end;
 end;
 ```
 

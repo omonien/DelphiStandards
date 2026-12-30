@@ -21,8 +21,9 @@ piece of that metadata, not a compile problem. Verified on Delphi 13 Florence:
    `Base` / `Base_<Plat>` / `Cfg_1` / `Cfg_1_<Plat>` / `Cfg_2` / `Cfg_2_<Plat>`
    PropertyGroups (conditions like `('$(Platform)'=='Win64' and '$(Base)'=='true')
    or '$(Base_Win64)'!=''`), plus `<TargetedPlatforms>` and
-   `<SanitizedProjectName>`. Hang `DCC_UnitSearchPath`/`DCC_Namespace` off
-   `Base_<Plat>`. A simplified `Platform_Win64` marker loads but the IDE **rewrites
+   `<SanitizedProjectName>`. `DCC_UnitSearchPath`/`DCC_Namespace` belong in the `Base`
+   settings group (all platforms) or a `Base_<Plat>` group (one platform) — never under
+   an invented marker. A simplified `Platform_Win64` marker loads but the IDE **rewrites
    the file on open and drops the search path**, silently breaking the cmd-line
    build.
 
@@ -39,7 +40,8 @@ piece of that metadata, not a compile problem. Verified on Delphi 13 Florence:
 - **Dots in project names are fine** (`DX.HttpSys.Core.dproj`, verified with IDE-written groups). If a
   project is missing in the IDE group, suspect the group file's metadata first (personality,
   `<Dependencies/>`, BOM), not the name.
-- Per-project Targets should mirror the IDE form (`Name`, `Name:Clean`, `Name:Make`)
+- Per-project Targets should mirror the IDE form (`Name`, `Name:Clean`, `Name:Make`; the name is the
+  sanitized project name, `.` becomes `_`; full example in [`project-templates.md`](project-templates.md))
   and `Build`/`Clean`/`Make` CallTargets list all of them.
 
 Starting templates that already follow these rules: [`project-templates.md`](project-templates.md).
@@ -76,11 +78,11 @@ output paths still match §5.
     <Target Name="App">
         <MSBuild Projects="src\App\App.dproj"/>
     </Target>
-    <Target Name="App.Tests">
+    <Target Name="App_Tests">
         <MSBuild Projects="tests\App.Tests.dproj"/>
     </Target>
     <Target Name="Build">
-        <CallTarget Targets="App;App.Tests"/>   <!-- Build order follows these -->
+        <CallTarget Targets="App;App_Tests"/>   <!-- Build order follows these -->
     </Target>
     <Import Project="$(BDS)\Bin\CodeGear.Group.Targets"
             Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>

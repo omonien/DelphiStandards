@@ -20,13 +20,16 @@ version of §2 for people. Where the two disagree, this skill wins and the guide
 Sections marked **→ reference** carry only the rule here; the details are in `references/` and are read on demand
 (table at the end). Section numbers are stable and referenced from other files — append, never renumber.
 
-**Precedence.** A project's own instructions (`CLAUDE.md`, `AGENTS.md`) may override the style defaults in §2 and the
-layout in §3. They cannot override the fixed rules: file encoding (§1), `$(Platform)\$(Config)` in every output path
-and no absolute paths in a shared `.dproj` (§5).
+**Precedence.** A project's own instructions (`CLAUDE.md`, `AGENTS.md`) may override the style defaults in §2, the
+layout in §3 and the output root folder in §5 (`bin\$(Platform)\$(Config)` instead of `build\…`). They cannot
+override the fixed rules: file encoding (§1), `$(Platform)\$(Config)` in every output path and no absolute paths in
+a shared `.dproj` (§5).
 
 **Site-specific companion.** If a skill named `delphi-local` is installed, load it right after this one. It holds
-what does not belong in a public skill: the build hosts, the default copyright holder and company name, and other
-personal defaults referred to below as "project decisions".
+what does not belong in a public skill: the build hosts and personal defaults such as the copyright holder.
+
+**Project decisions** (license, copyright holder, company name, project type, UI framework, tests yes/no) are
+looked up in this order: the project's own instructions, then `delphi-local`, then ask the user. Never invent one.
 
 > **Ignore `__history/` and `__recovery/` folders!** The IDE fills them with old file versions. The current code always
 > lives in the parent directory — never read code from `__history/` or use it as a reference.
@@ -44,7 +47,7 @@ If deviations are found: **do not modify autonomously.** Ask the user — (a) au
 report? Modify only after explicit confirmation.
 
 Not a deviation: output next to the project file (`.\$(Platform)\$(Config)`, the IDE default) instead of the root
-`build\` folder (§5), and a pure-ASCII `.dpr`/`.dpk` without BOM (§1).
+`build\` folder, DCUs without their own `dcu` subfolder (§5), and a pure-ASCII `.dpr`/`.dpk` without BOM (§1).
 
 ### Scope of Rule Checks (Project vs. Submodules)
 
@@ -63,8 +66,9 @@ scope**.
 |---|---|---|
 | `.pas` | UTF-8 with BOM (`EF BB BF`) | Without BOM the IDE reads the file in the system code page and corrupts non-ASCII characters |
 | `.dpr`, `.dpk` | UTF-8 with BOM as soon as the file contains a non-ASCII character; write new ones with BOM | The IDE writes pure-ASCII project sources without BOM — leave those alone |
-| `.dfm`, `.fmx` | Non-ASCII characters in codepoint syntax `#<n>` | `Caption = 'Stra'#223'e'`; never raw UTF-8 bytes |
-| All of the above, `.dproj`, `.groupproj` | CRLF | LF causes parser/build errors |
+| `.dfm`, `.fmx` | Text format, pure ASCII, no BOM; non-ASCII characters in codepoint syntax `#<n>` | `Caption = 'Stra'#223'e'`; never raw UTF-8 bytes. Leave binary form files as they are |
+| `.dproj`, `.groupproj` | UTF-8 with at most **one** BOM; the IDE writes one, write new files with one | A doubled BOM breaks MSBuild (MSB4025). A missing BOM is not a deviation |
+| All of the above | CRLF | LF causes parser/build errors |
 
 ### 1.1 Agent-written files: verify bytes after every Write
 
@@ -72,15 +76,21 @@ Agent Write tools default to **LF without BOM** — every newly written or fresh
 violates the table above unless fixed. After writing, **verify at byte level** and convert if needed:
 
 ```bash
-python scripts/encoding_check.py <dir-or-file>         # report; add --fix to convert
+python3 <skill-dir>/scripts/encoding_check.py <dir-or-file>   # report; add --fix to convert
 head -c 3 file.pas | od -An -tx1                       # must be "ef bb bf" (UTF-8 BOM)
 # CRLF: count bytes, not lines — `grep -c $'\r$'` is unreliable on some Windows/Git-Bash setups.
 python -c "d=open('file.pas','rb').read(); print(d.count(b'\r\n'), d.count(b'\n'))"
 ```
 
-`scripts/` is in this skill's directory. Editing an existing correctly-encoded file with Edit preserves its
-encoding; the risk is `Write` (new files / full rewrites). Files written without BOM and with LF still compile, so
-a green build proves nothing here.
+`--fix` adds the BOM and converts line endings. It deliberately does not touch a file that is not valid UTF-8
+(legacy ANSI source) or a form file with raw non-ASCII bytes — it reports them, and they are converted by hand.
+
+Editing an existing correctly-encoded file with Edit preserves its encoding; the risk is `Write` (new files / full
+rewrites). Files written without BOM and with LF still compile, so a green build proves nothing here.
+
+**Running the scripts.** They are in this skill's `scripts/` folder and need Python 3.10+ (`python3`, on Windows
+`python`). Call them by their full path with the project as working directory:
+`python3 <skill-dir>/scripts/<name>.py <path-in-project>`. The shorter `python scripts/…` below means exactly that.
 
 ## 2. Coding Style
 
@@ -133,7 +143,8 @@ PascalCase throughout.
 
 **Parameters**
 - `A` + PascalCase: `AValue`, `AUserID`
-- `const` for parameters that are not modified; `var`/`out` explicit for output
+- `const` for parameters that are not modified; `var`/`out` explicit for output — `out` when the routine always
+  sets the value, `var` when it reads it first
 
 **Methods**
 - Procedures: verb prefix (`SaveDocument`, `ValidateUserInput`)
@@ -243,7 +254,7 @@ managed records 10.4, multiline strings 12).
 
 | Topic | Rule |
 |---|---|
-| Freeing objects | `try..finally` with **`FreeAndNil(LObj)`**, not `.Free`. Several objects: set all to `nil` before `try`, create inside, free all in one `finally`. |
+| Freeing objects | `try..finally` with **`FreeAndNil(LObj)`**, not `.Free`. Several objects: set all to `nil` before `try`, create inside, free all in one `finally`. Not for objects another object frees: components with an `Owner`, items of an owning list. |
 | `try..except` | Only when the error can be handled meaningfully; catch specific classes; re-raise with a bare `raise;`. **Never an empty `except` block** — the one exception is code that must not fail (logging, exception handlers, `finalization`), and then with a comment saying why. |
 | `with` | Never. |
 | Inline variables | Prefer declaring at the point of use (`for var i := …`, `var LResult := …`). |
@@ -287,7 +298,7 @@ Full layout — a library with all optional parts agreed. Omit what was not agre
 
 ```
 <project>/
-├── src/                        # Source units and the project files (.dpr/.dproj; .dpk only if agreed)
+├── src/                        # Source units; an app's or package's project files (.dpr/.dpk + .dproj)
 │   ├── FMX/                    # FMX units — only if the project uses FMX
 │   └── VCL/                    # VCL units — only if the project uses VCL
 ├── demo/                       # Demo apps (libraries only, after confirmation)
@@ -317,22 +328,27 @@ Principles:
   agreed at all (§3.1)
 - **Build output** lives exclusively under `/build/...`, never in the source tree
 - **External deps** as Git submodules under `/libs`
+- **Project files sit next to their main source**: an app's or package's `.dpr`/`.dpk` and `.dproj` in `src/`, the
+  test project in `tests/`, each demo in its `demo/` folder. A library consumed as source units has **no** project
+  file in `src/` — its projects are the test project and, if agreed, demos and packages
 - **One `.groupproj`** covers all projects present (app/library projects, packages, demos, tests)
 
 ### 3.3 New project — checklist
 
 1. Settle the project decisions: name, project type (§3.1), UI framework (§3.2), tests yes/no (§7), license and
    copyright holder (§8), target Delphi version (default: the newest installed).
-2. Create the layout from §3.2, only with the agreed parts.
+2. Create the layout from §3.2, only with the agreed parts, and `git init` if it is not a repository yet.
 3. `.gitignore` and `.gitattributes` from the templates (§4), then `git add --renormalize .`.
-4. Project files from [`references/project-templates.md`](references/project-templates.md) into `src/` (fresh GUID,
-   VersionInfo per §6), the `.groupproj` in the root.
+4. Project files from [`references/project-templates.md`](references/project-templates.md) (fresh GUID each,
+   VersionInfo per §6): the app or package project in `src/`, the test project in `tests/`, the `.groupproj` in the
+   root. A source-only library gets no project in `src/` (§3.2).
 5. `build-scripts/DelphiBuildDPROJ.ps1` (§9).
 6. If tests were agreed: DUnitX submodule and test project (§7).
 7. Verify: `python scripts/encoding_check.py <project>`, `python scripts/dproj_validate.py <file.dproj>`, then a
    build (§11). Where an IDE is at hand, open the project once and adopt what it saves (§5.2).
 8. Record the decisions and the build/test commands in the project's own instructions file. Do not copy this
    skill's rules or the Style Guide into the project.
+9. Initial commit.
 
 ## 4. Git
 
@@ -354,17 +370,17 @@ Set in every new `.dproj`:
 |---|---|
 | EXE / BPL | `build\$(Platform)\$(Config)` |
 | DCU | `build\$(Platform)\$(Config)\dcu` |
-| DCP | `build\$(Platform)\$(Config)\dcu` |
+| DCP (packages only) | `build\$(Platform)\$(Config)\dcu` |
 
 The `.dproj` stores the path relative to its own folder: `..\build\$(Platform)\$(Config)` for a project in `src\`
 or `tests\`, `..\..\build\…` one level deeper.
 
-**Fixed:** every output path contains `$(Platform)\$(Config)` — a hard-coded `bin\` or `output\` breaks
-multi-platform and multi-config builds. Search paths in the shared `.dproj` are relative; machine-specific absolute
+**Fixed:** every output path contains `$(Platform)\$(Config)`, in every PropertyGroup — a hard-coded `bin\` or
+`output\` breaks multi-platform and multi-config builds. The only exception is §5.1. Search paths in the shared `.dproj` are relative; machine-specific absolute
 paths belong in `.dproj.user`.
 
 **Default, for new projects:** the root `build\` folder, so the source tree stays clean. Existing projects that
-build to `.\$(Platform)\$(Config)` next to the project file are valid — do not migrate them unasked.
+build to `.\$(Platform)\$(Config)` next to the project file are valid, with or without a `dcu` subfolder — do not migrate them unasked.
 
 ### 5.1 Exception: IDE-Loaded Packages
 
@@ -372,11 +388,13 @@ For design-time packages and their runtime deps loaded by the IDE:
 
 | Output | Path |
 |---|---|
-| BPL | `$(BDSCOMMONDIR)\Bpl` |
-| DCP | `$(BDSCOMMONDIR)\Dcp` |
+| BPL | `$(BDSCOMMONDIR)\Bpl` for Win32, `$(BDSCOMMONDIR)\Bpl\$(Platform)` for every other platform |
+| DCP | `$(BDSCOMMONDIR)\Dcp` for Win32, `$(BDSCOMMONDIR)\Dcp\$(Platform)` for every other platform |
 | DCU | `build\$(Platform)\$(Config)\dcu` (unchanged) |
 
-Reason: `$(BDSCOMMONDIR)` is on the IDE search path automatically — no Library Path entry needed.
+Reason: these are the IDE's own default package folders, so they are on its search path automatically — no Library
+Path entry needed. The platform subfolder keeps a Win64 BPL from overwriting the Win32 one. Set the paths in the
+`Base_<Plat>` groups.
 
 ### 5.2 Project & group files MUST use the real IDE format — → reference
 
@@ -395,7 +413,7 @@ Read the file first, then make targeted edits — never regenerate an existing `
 
 ```xml
 <DCCReference Include="Customer.Repository.pas"/>                 <!-- plain unit -->
-<DCCReference Include="Main.Form.pas">                            <!-- form: instance name, FormType dfm or fmx -->
+<DCCReference Include="VCL\Main.Form.pas">                        <!-- form: instance name, FormType dfm or fmx -->
     <Form>FormMain</Form>
     <FormType>dfm</FormType>
 </DCCReference>
@@ -407,21 +425,26 @@ Read the file first, then make targeted edits — never regenerate an existing `
 ```
 
 - A unit added to the `.dproj` also goes into the `uses … in '…'` list of the `.dpr`.
-- Search path: append to `DCC_UnitSearchPath` in the `Base` group, relative, keeping `$(DCC_UnitSearchPath)` last.
-- Version change: both places, see §6.
+- Search path: append to `DCC_UnitSearchPath` **in the group that already sets it** (a path in `Base_Win64`
+  overrides one you add to `Base`); in a new project that is the `Base` settings group. Relative paths only, and
+  `$(DCC_UnitSearchPath)` stays last.
+- Version change: every place listed in §6.3.
 
 ```bash
 python scripts/dproj_validate.py  <file.dproj>              # structure, output paths, VersionInfo consistency
 python scripts/dproj_normalize.py <file.dproj> --in-place   # stable element order, duplicates removed
 ```
 
+Exit codes: the validator returns 1 on ERRORs. The normalizer returns **1 when it changed the file** and 0 when
+there was nothing to do — 1 is not a failure there, so do not chain it with `&&`.
+
 Validate after every hand edit and fix all ERRORs. Normalize a `.dproj` the IDE has saved before committing it:
 since Delphi 10 the IDE reshuffles elements on every save, which buries the real change in the diff. Running the
 normalizer twice must give no further diff. Rules, the optional pre-commit hook and ProjectMagician compatibility:
 [`references/dproj-normalization.md`](references/dproj-normalization.md).
 
-The scripts live in this skill's `scripts/` folder and need Python 3. Run them from there; copy them into a
-project's `build-scripts/` only when a git hook or CI job needs them.
+How to call the scripts: §1.1. Copy them into a project's `build-scripts/` only when a git hook or CI job needs
+them.
 
 ## 6. VersionInfo (DPROJ)
 
@@ -454,6 +477,10 @@ The `<VersionInfo>` block with all keys (`IncludeVerInfo`, `MajorVer`…`Locale`
 ### 6.3 Rules
 
 - Version numbers consistent: `MajorVer.MinorVer.Release.Build` = `FileVersion` = `ProductVersion`
+- A version change touches **all** of these: `VerInfo_MajorVer` / `VerInfo_MinorVer` / `VerInfo_Release` /
+  `VerInfo_Build` (the IDE omits them while the version is 1.0.0.0 — add them), `FileVersion` and `ProductVersion`
+  in **every** Windows `VerInfo_Keys` (platform groups can carry their own and override `Base`), and the
+  `<VersionInfo>` / `<VersionInfoKeys>` entries of the BorlandProject block. `dproj_validate.py` reports drift.
 - `Locale`: the project's language — `1033` (English, US) unless the project decisions say otherwise, e.g. `1031`
   (German)
 - `DLL`: `True` for `.bpl`, `False` for `.exe`
@@ -503,7 +530,8 @@ file. Recipe, plus the C++Builder `FrameworkType` link trap (§7.2):
 Ask the user first: which license (MIT or other) and which copyright holder — unless the project decisions already
 say so.
 
-The header MUST appear directly before `unit <name>;` (template: `assets/unit-header-template.txt`):
+The header MUST be the first thing in the file, followed by one blank line and `unit <name>;` (template:
+`assets/unit-header-template.txt`):
 
 ```pascal
 /// <summary>

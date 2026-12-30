@@ -6,11 +6,12 @@ Checks:
   - Required elements present (ProjectGuid, ProjectVersion, AppType, MainSource, Import)
   - ProjectGuid is a valid GUID
   - ProjectVersion is a known Delphi version
-  - Output paths follow $(Platform)/$(Config) convention (anywhere in the path, so both
-    ../build/$(Platform)/$(Config) and ./$(Platform)/$(Config) pass); BPL/DCP of IDE-loaded
-    packages may go to $(BDSCOMMONDIR)
-  - DCU output follows $(Platform)/$(Config)/dcu convention
-  - VerInfo_Keys is consistent with VerInfo_MajorVer/MinorVer/Release/Build
+  - EXE, DCU, BPL and DCP output paths contain $(Platform)/$(Config) in every PropertyGroup
+    (anywhere in the path, so both ../build/$(Platform)/$(Config) and ./$(Platform)/$(Config)
+    pass); BPL/DCP of IDE-loaded packages may go to $(BDSCOMMONDIR)
+  - Note (not an error) when the DCU output has no dcu subfolder
+  - Every Windows VerInfo_Keys list and the BorlandProject block agree with
+    VerInfo_MajorVer/MinorVer/Release/Build (1.0.0.0 when the IDE omitted them)
   - No machine-specific absolute paths in search paths
   - DCCReference files exist on disk (warning if missing — may be generated)
   - TargetedPlatforms is a valid integer
@@ -211,52 +212,83 @@ def validate_dproj(filepath: str, strict: bool = False) -> ValidationResult:
         result.warning(f'Unusual FrameworkType: {framework_type!r}')
 
     # --- Output path conventions ---
+    # Every PropertyGroup counts: a hard-coded path in a config or platform group breaks
+    # exactly that build, even if the Base group is fine.
 
-    dcu_output = find_property(root, 'DCC_DcuOutput')
-    if not dcu_output:
+    def check_output(prop: str, package_output: bool = False) -> list[str]:
+        values = find_all_properties(root, prop)
+        for value in values:
+            if OUTPUT_PATH_RE.search(value):
+                continue
+            if package_output and IDE_PACKAGE_PATH_RE.search(value):
+                continue
+            hint = ' (or $(BDSCOMMONDIR) for IDE-loaded packages)' if package_output else ''
+            result.error(
+                f'{prop} does not contain $(Platform)/$(Config){hint}: {value!r}'
+            )
+        return values
+
+    dcu_outputs = check_output('DCC_DcuOutput')
+    if not dcu_outputs:
         result.warning('DCC_DcuOutput not set — DCU files will go to the default location')
-    elif not DCU_PATH_RE.search(dcu_output):
-        result.error(
-            f'DCC_DcuOutput does not follow $(Platform)/$(Config)/dcu convention: {dcu_output!r}'
+    elif not all(DCU_PATH_RE.search(value) for value in dcu_outputs if OUTPUT_PATH_RE.search(value)):
+        result.note(
+            'DCC_DcuOutput has no dcu subfolder — fine for existing projects; '
+            'new projects use $(Platform)/$(Config)/dcu'
         )
 
-    exe_output = find_property(root, 'DCC_ExeOutput')
-    if not exe_output:
+    if not check_output('DCC_ExeOutput'):
         result.warning('DCC_ExeOutput not set — executables will go to the default location')
-    elif not OUTPUT_PATH_RE.search(exe_output):
-        result.error(
-            f'DCC_ExeOutput does not follow $(Platform)/$(Config) convention: {exe_output!r}'
-        )
 
-    bpl_output = find_property(root, 'DCC_BplOutput')
-    if (bpl_output and not OUTPUT_PATH_RE.search(bpl_output)
-            and not IDE_PACKAGE_PATH_RE.search(bpl_output)):
-        result.error(
-            f'DCC_BplOutput does not follow $(Platform)/$(Config) convention '
-            f'(or $(BDSCOMMONDIR)\\Bpl for IDE-loaded packages): {bpl_output!r}'
-        )
+    check_output('DCC_BplOutput', package_output=True)
+    check_output('DCC_DcpOutput', package_output=True)
 
     # --- VerInfo consistency ---
+    # The IDE omits the four number properties while they are at their default 1.0.0.0.
 
-    major = find_property(root, 'VerInfo_MajorVer')
-    minor = find_property(root, 'VerInfo_MinorVer')
-    release_v = find_property(root, 'VerInfo_Release')
-    build = find_property(root, 'VerInfo_Build')
-    ver_keys = find_property(root, 'VerInfo_Keys')
+    numbers = [
+        find_property(root, 'VerInfo_MajorVer') or '1',
+        find_property(root, 'VerInfo_MinorVer') or '0',
+        find_property(root, 'VerInfo_Release') or '0',
+        find_property(root, 'VerInfo_Build') or '0',
+    ]
+    expected = '.'.join(numbers)
+    result.note(f'Version: {expected}')
 
-    if major and minor and release_v and build:
-        expected = f'{major}.{minor}.{release_v}.{build}'
-        if ver_keys:
-            for key_name in ('FileVersion', 'ProductVersion'):
-                m = re.search(rf'{re.escape(key_name)}=([^;]+)', ver_keys)
-                if m:
-                    found = m.group(1).strip()
-                    if found and found != expected:
-                        result.warning(
-                            f'VerInfo_Keys {key_name} ({found!r}) does not match '
-                            f'version numbers ({expected})'
-                        )
-        result.note(f'Version: {expected}')
+    # Windows-style key lists carry FileVersion; Android/iOS/macOS lists do not and are skipped.
+    for ver_keys in find_all_properties(root, 'VerInfo_Keys'):
+        for key_name in ('FileVersion', 'ProductVersion'):
+            m = re.search(rf'(?:^|;){re.escape(key_name)}=([^;]*)', ver_keys)
+            if m and m.group(1).strip() and m.group(1).strip() != expected:
+                result.warning(
+                    f'VerInfo_Keys {key_name} ({m.group(1).strip()!r}) does not match '
+                    f'the version numbers ({expected})'
+                )
+
+    # The BorlandProject block is a second copy the IDE reads; it must not drift.
+    block: dict[str, str] = {}
+    block_keys: dict[str, str] = {}
+    for elem in root.iter():
+        name = elem.get('Name')
+        if name is None:
+            continue
+        if strip_ns(elem.tag) == 'VersionInfo':
+            block[name] = (elem.text or '').strip()
+        elif strip_ns(elem.tag) == 'VersionInfoKeys':
+            block_keys[name] = (elem.text or '').strip()
+    if all(key in block for key in ('MajorVer', 'MinorVer', 'Release', 'Build')):
+        block_version = '.'.join(block[key] for key in ('MajorVer', 'MinorVer', 'Release', 'Build'))
+        if block_version != expected:
+            result.warning(
+                f'BorlandProject VersionInfo block says {block_version}, '
+                f'the MSBuild properties say {expected}'
+            )
+    for key_name in ('FileVersion', 'ProductVersion'):
+        if block_keys.get(key_name) and block_keys[key_name] != expected:
+            result.warning(
+                f'BorlandProject VersionInfoKeys {key_name} ({block_keys[key_name]!r}) '
+                f'does not match the version numbers ({expected})'
+            )
 
     # --- Machine-specific paths ---
 

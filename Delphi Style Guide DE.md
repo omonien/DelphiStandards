@@ -687,8 +687,7 @@ end;
 // Cleanup-Code in Finalization
 finalization
   try
-    if Assigned(GResolver) then
-      FreeAndNil(GResolver);
+    FreeAndNil(GResolver);
   except
     // Silently ignore - finalization must complete
   end;
@@ -835,7 +834,9 @@ end;
 procedure TForm1.DoCancel;
 begin
   if ConfirmExit then
+  begin
     Close;
+  end;
 end;
 ```
 
@@ -1221,7 +1222,9 @@ begin
   // Auch bei anderen Variablen sinnvoll
   var LResult := CalculateSomething;
   if LResult > 0 then
+  begin
     ProcessResult(LResult);
+  end;
 end;
 ```
 

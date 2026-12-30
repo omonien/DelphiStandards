@@ -87,8 +87,9 @@ condition mentions `Android`, `iOSDevice64`, `Linux64`, `OSX64`, or `OSXARM64`.
 
 ### REQ-NORM-04: Machine-Specific Path Detection
 
-The normalizer **warns** (does not remove) when it detects machine-specific absolute paths in
-search path properties:
+The normalizer **warns** (does not remove) when it rewrites a search path property that contains a
+machine-specific absolute path. A path that needs no rewriting is not reported here — `dproj_validate.py`
+reports those in every case. Recognized:
 
 - Windows drive letters: `C:\`, `D:\`, etc.
 - Windows environment variable expansions: `%USERPROFILE%`, `%APPDATA%`, `%LOCALAPPDATA%`
@@ -134,17 +135,14 @@ since MSBuild treats missing sections as having no properties.
 
 ---
 
-### REQ-NORM-07: Post-Normalization Validation
+### REQ-NORM-07: Validation is a separate step
 
-After normalization, the script reports warnings for:
+The normalizer does not validate. Run `dproj_validate.py` after it; that script reports:
 
-- `DCC_ExeOutput` not matching `$(Platform)/$(Config)` pattern
-- `DCC_DcuOutput` not matching `$(Platform)/$(Config)/dcu` pattern
-- Machine-specific paths remaining in search path properties
+- EXE, DCU, BPL or DCP output paths without `$(Platform)/$(Config)`, in any PropertyGroup (ERROR)
+- Machine-specific paths in search path properties
 - `DCCReference` Include files not found on disk (informational — may be generated)
-
-These warnings do not prevent the file from being written; they alert the developer to potential
-issues.
+- VersionInfo drift between the number properties, `VerInfo_Keys` and the BorlandProject block
 
 ---
 
