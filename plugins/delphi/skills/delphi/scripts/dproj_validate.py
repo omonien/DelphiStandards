@@ -256,13 +256,23 @@ def validate_dproj(filepath: str, strict: bool = False) -> ValidationResult:
     result.note(f'Version: {expected}')
 
     # Windows-style key lists carry FileVersion; Android/iOS/macOS lists do not and are skipped.
-    for ver_keys in find_all_properties(root, 'VerInfo_Keys'):
+    # A config or platform group may set its own numbers; its key list is compared with those.
+    number_props = ('VerInfo_MajorVer', 'VerInfo_MinorVer', 'VerInfo_Release', 'VerInfo_Build')
+    for pg in root.findall(f'{NS_PREFIX}PropertyGroup'):
+        keys_elem = pg.find(f'{NS_PREFIX}VerInfo_Keys')
+        if keys_elem is None or not keys_elem.text:
+            continue
+        own = [pg.find(f'{NS_PREFIX}{name}') for name in number_props]
+        group_expected = '.'.join(
+            (elem.text or '').strip() if elem is not None and elem.text else fallback
+            for elem, fallback in zip(own, numbers)
+        )
         for key_name in ('FileVersion', 'ProductVersion'):
-            m = re.search(rf'(?:^|;){re.escape(key_name)}=([^;]*)', ver_keys)
-            if m and m.group(1).strip() and m.group(1).strip() != expected:
+            m = re.search(rf'(?:^|;){re.escape(key_name)}=([^;]*)', keys_elem.text)
+            if m and m.group(1).strip() and m.group(1).strip() != group_expected:
                 result.warning(
                     f'VerInfo_Keys {key_name} ({m.group(1).strip()!r}) does not match '
-                    f'the version numbers ({expected})'
+                    f'the version numbers ({group_expected})'
                 )
 
     # The BorlandProject block is a second copy the IDE reads; it must not drift.

@@ -2,8 +2,10 @@
 
 Part of the `delphi` skill ([`../SKILL.md`](../SKILL.md)); read on demand.
 
-Starting points for new project files. They follow the layout in SKILL.md §3.2: project files live in `src\`
-(tests in `tests\`), output goes to the root `build\` folder (§5), the `.groupproj` sits in the repository root.
+Starting points for new project files. They follow the layout in SKILL.md §3.2: an app's or package's project
+files live in `src\`, the test project in `tests\`, output goes to the root `build\` folder (§5), the `.groupproj`
+sits in the repository root. A library consumed as source units has no project in `src\` — only the test project
+(and demos, if agreed).
 
 **Status.** The console and VCL `.dproj` below were built with `DelphiBuildDPROJ.ps1` on Delphi 13 (Debug/Win64 and
 Release/Win32): Debug/Release defines apply, VersionInfo is embedded, the VCL EXE carries the PerMonitorV2 manifest.
@@ -493,7 +495,8 @@ group.
 ## Project group (`<Project>.groupproj`, repository root)
 
 IDE format; one `Target` triple per project is what the IDE writes, the `Build` target alone is enough for the
-command line. Target names are the sanitized project names. More on the rules:
+command line. For a source-only library leave out the `src\…` project: its `Projects` entry, its three targets and
+its names in the `CallTarget` lists. Target names are the sanitized project names. More on the rules:
 [`dproj-ide-format.md`](dproj-ide-format.md).
 
 ```xml

@@ -11,8 +11,9 @@ Rules enforced:
   .dfm, .fmx                    — additionally no raw non-ASCII bytes (reported, not fixed);
                                   binary form files are skipped untouched
 
---fix adds a BOM only to files that are valid UTF-8. A legacy ANSI file is reported and
-left alone: a BOM in front of ANSI bytes would corrupt its umlauts.
+--fix never changes the encoding. It adds a BOM only to files that are valid UTF-8; a
+legacy ANSI file gets its line endings converted, is reported, and still needs a manual
+conversion — a BOM in front of ANSI bytes would declare an encoding the file does not have.
 
 When scanning a directory, repositories nested below it (git submodules such as
 libs/DUnitX) are skipped: they are external code. Pointing the tool at a path inside
@@ -78,26 +79,30 @@ class FileStatus(NamedTuple):
         return not self.needs_crlf or not self.has_lone_lf
 
     @property
+    def encoding_ok(self) -> bool:
+        # A BOM in front of bytes that are not UTF-8 is as wrong as a missing BOM.
+        return self.bom_ok and not (self.needs_bom and self.not_utf8)
+
+    @property
     def ok(self) -> bool:
-        return self.bom_ok and self.crlf_ok and not self.raw_non_ascii
+        return self.encoding_ok and self.crlf_ok and not self.raw_non_ascii
 
     @property
     def issues(self) -> list[str]:
         problems = []
-        if not self.bom_ok:
-            if self.not_utf8:
-                problems.append(
-                    'not valid UTF-8 (legacy ANSI or UTF-16) — convert to UTF-8 with BOM '
-                    'in the IDE or an editor; --fix does not touch the encoding'
-                )
-            else:
-                problems.append('missing UTF-8 BOM')
+        if self.needs_bom and self.not_utf8:
+            problems.append(
+                'not valid UTF-8 (legacy ANSI or UTF-16) — convert to UTF-8 with BOM '
+                'in the IDE or an editor; --fix does not change the encoding'
+            )
+        elif not self.bom_ok:
+            problems.append('missing UTF-8 BOM')
         if not self.crlf_ok:
             problems.append('LF-only line endings (CRLF required)')
         if self.raw_non_ascii:
             problems.append(
-                "raw non-ASCII bytes in a form file — write them as #<n> codepoints "
-                "(e.g. 'Stra'#223'e'); not fixed automatically"
+                "raw non-ASCII bytes or a BOM in a form file — form files are pure ASCII, "
+                "write characters as #<n> codepoints (e.g. 'Stra'#223'e'); not fixed automatically"
             )
         return problems
 

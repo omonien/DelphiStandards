@@ -82,8 +82,9 @@ head -c 3 file.pas | od -An -tx1                       # must be "ef bb bf" (UTF
 python -c "d=open('file.pas','rb').read(); print(d.count(b'\r\n'), d.count(b'\n'))"
 ```
 
-`--fix` adds the BOM and converts line endings. It deliberately does not touch a file that is not valid UTF-8
-(legacy ANSI source) or a form file with raw non-ASCII bytes — it reports them, and they are converted by hand.
+`--fix` adds the BOM and converts line endings. It never changes the encoding: a source that is not valid UTF-8
+(legacy ANSI) gets its line endings fixed but no BOM, and a form file keeps its raw non-ASCII bytes. Both are
+reported as needing manual work, and the exit code stays 1.
 
 Editing an existing correctly-encoded file with Edit preserves its encoding; the risk is `Write` (new files / full
 rewrites). Files written without BOM and with LF still compile, so a green build proves nothing here.
@@ -392,9 +393,9 @@ For design-time packages and their runtime deps loaded by the IDE:
 | DCP | `$(BDSCOMMONDIR)\Dcp` for Win32, `$(BDSCOMMONDIR)\Dcp\$(Platform)` for every other platform |
 | DCU | `build\$(Platform)\$(Config)\dcu` (unchanged) |
 
-Reason: these are the IDE's own default package folders, so they are on its search path automatically — no Library
-Path entry needed. The platform subfolder keeps a Win64 BPL from overwriting the Win32 one. Set the paths in the
-`Base_<Plat>` groups.
+Reason: these are the IDE's own default package folders (`EnvOptions.proj` of Delphi 13), and the installer puts
+`Bpl` and `Bpl\Win64` on the Windows `PATH` — no Library Path entry needed. The platform subfolder keeps a Win64
+BPL from overwriting the Win32 one. Set the paths in the `Base_<Plat>` groups.
 
 ### 5.2 Project & group files MUST use the real IDE format — → reference
 

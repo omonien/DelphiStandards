@@ -99,8 +99,8 @@ Contains per-platform base settings:
 |---------|---------|---------|
 | `DCC_DcuOutput` | DCU output path | `..\build\$(Platform)\$(Config)\dcu` |
 | `DCC_ExeOutput` | Executable output path | `..\build\$(Platform)\$(Config)` |
-| `DCC_BplOutput` | Package .bpl output | `..\build\$(Platform)\$(Config)`, IDE-loaded packages `$(BDSCOMMONDIR)\Bpl` |
-| `DCC_DcpOutput` | Package .dcp output | `..\build\$(Platform)\$(Config)\dcu`, IDE-loaded packages `$(BDSCOMMONDIR)\Dcp` |
+| `DCC_BplOutput` | Package .bpl output | `..\build\$(Platform)\$(Config)`; IDE-loaded packages `$(BDSCOMMONDIR)\Bpl` (Win32), `$(BDSCOMMONDIR)\Bpl\$(Platform)` (other platforms) |
+| `DCC_DcpOutput` | Package .dcp output | `..\build\$(Platform)\$(Config)\dcu`; IDE-loaded packages `$(BDSCOMMONDIR)\Dcp` (Win32), `$(BDSCOMMONDIR)\Dcp\$(Platform)` (other platforms) |
 | `DCC_ObjOutput` | Object file output | `..\build\$(Platform)\$(Config)\dcu` |
 | `DCC_Namespace` | Default namespace prefixes | see below |
 | `DCC_UnitSearchPath` | Semicolon-delimited search paths | `..\src;..\libs\DUnitX\Source;$(DCC_UnitSearchPath)` |
