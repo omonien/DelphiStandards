@@ -1,10 +1,12 @@
 # **Delphi Style Guide**
 
-> **Version:** 2.1
+> **Version:** 2.2
 > **Autor:** Olaf Monien
-> **Stand:** 2025-10-08
+> **Stand:** 2026-12-30
 
 > Hinweis: Dieser Style Guide liegt in deutscher und englischer Fassung vor und wird synchron gepflegt. Änderungen sollten stets in beiden Dokumenten vorgenommen werden.
+
+> Für KI-Agenten gibt es dieselben Regeln als [Skill `delphi`](plugins/delphi/skills/delphi/SKILL.md), zusammen mit den Projektregeln, die dieser Guide nicht behandelt (Encoding, Projektstruktur, Build, VersionInfo, Unit-Header). Der Skill ist das maßgebliche Regelwerk; dieser Style Guide ist die lesbare Fassung seines Coding-Style-Teils. Weichen beide voneinander ab, gilt der Skill, und der Style Guide wird korrigiert.
 
 
 Ein einheitlicher Coding Style ist essenziell für die Lesbarkeit, Wartbarkeit und Teamarbeit in Softwareprojekten. Er hilft dabei, Missverständnisse zu vermeiden, Fehler schneller zu finden und die Einarbeitung neuer Teammitglieder zu erleichtern. Der hier dokumentierte Style Guide basiert auf bewährten Konventionen und soll als allgemeingültiger Vorschlag für moderne Delphi-Projekte dienen.
@@ -462,7 +464,7 @@ type
   EInvalidUserException = class(Exception);
   EDatabaseConnectionException = class(Exception);
 
-  // Enumerationen (bevorzugt mit {$SCOPEDENUMS ON})
+  // Enumerationen (scoped, siehe 7.4)
   TOrderStatus = (New, Processing, Completed, Cancelled);
   TLogLevel = (Debug, Info, Warning, Error);
 ```
@@ -1001,16 +1003,17 @@ type
 **Wichtige Hinweise:**
 - Nur ein Helper kann für einen Typ in einem gegebenen Scope aktiv sein
 - Helper können keine Felder hinzufügen, nur Methoden
-- Helper-Methoden haben Zugriff auf private Member des erweiterten Typs
+- Helper-Methoden können die `protected`- und `public`-Member des erweiterten Typs verwenden. `private`- und `strict private`-Member sind seit Delphi 10.1 Berlin nicht mehr erreichbar
 
 ### **7.4 Enumerationen**
 
 - Verwende für Enumerationstypen `T` als Präfix
-- Bevorzuge die Punktnotation bei Zugriffen auf Enum-Werte (z. B. `TOrderStatus.New`) – dies ist lesbarer und vermeidet Namenskonflikte, insbesondere bei gleichnamigen Konstanten.
+- Verwende die Punktnotation bei Zugriffen auf Enum-Werte (z. B. `TOrderStatus.New`) – dies ist lesbarer und vermeidet Namenskonflikte, insbesondere bei gleichnamigen Konstanten.
 - Verwende keine redundanten Präfixe bei Enum-Werten (z. B. `osNew`) – der Typname selbst liefert bereits den Kontext. Statt `osNew` genügt `New`.
-- Diese Schreibweise erfordert ggf. die Compiler-Direktive `{$SCOPEDENUMS ON}`. Eine separate `scoped`-Deklaration am Typ ist in Delphi nicht vorgesehen.
+- Deklariere Enumerationen dazu mit der Compiler-Direktive `{$SCOPEDENUMS ON}`. Eine separate `scoped`-Deklaration am Typ ist in Delphi nicht vorgesehen.
 
-```
+```pascal
+{$SCOPEDENUMS ON}
 type
   TOrderStatus = (New, Processing, Completed);
 
@@ -1166,20 +1169,27 @@ end;
 
 ### **8.2 Anonyme Methoden**
 
-Verwende anonyme Methoden für kurze, lokale Funktionalität.
+Verwende anonyme Methoden für kurze, lokale Funktionalität. Sie passen zu jedem Typ, der als `reference to` deklariert ist, etwa `TProc`, `TFunc<T>` oder der Parameter von `TThread.Queue`.
 
 ```pascal
-// Anonyme Methoden für Event-Handler
-var
-  LButton: TButton;
-begin
-  LButton := TButton.Create(Self);
-  LButton.OnClick := procedure(Sender: TObject)
-    begin
-      ShowMessage('Button wurde geklickt!');
-    end;
-end;
+// Einige Anweisungen im Hauptthread ausführen
+TThread.Queue(nil,
+  procedure
+  begin
+    LabelStatus.Caption := scDone;
+  end);
+
+// Verhalten als Parameter übergeben
+procedure ForEachCustomer(const AAction: TProc<TCustomer>);
+
+ForEachCustomer(
+  procedure(ACustomer: TCustomer)
+  begin
+    ACustomer.Validate;
+  end);
 ```
+
+Klassischen Events wie `OnClick` lassen sich anonyme Methoden nicht zuweisen. `TNotifyEvent` ist als `of object` deklariert und erwartet die Methode eines Objekts, der Compiler lehnt die Zuweisung deshalb ab (E2010). Verwende für Event-Handler eine normale Methode (siehe [6. Events](#6-events)).
 
 ### **8.3 Inline Variables (Delphi 10.3+)**
 

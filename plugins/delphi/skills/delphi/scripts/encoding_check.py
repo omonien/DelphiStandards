@@ -3,8 +3,13 @@
 encoding_check.py - Check and optionally fix Delphi source file encoding.
 
 Rules enforced:
-  .pas, .dpr, .dpk       — must have UTF-8 BOM (EF BB BF) AND CRLF line endings
-  .dfm, .fmx, .dproj     — must have CRLF line endings (no BOM requirement)
+  .pas                          — must have UTF-8 BOM (EF BB BF) AND CRLF line endings
+  .dpr, .dpk                    — CRLF; UTF-8 BOM required as soon as the file contains a
+                                  non-ASCII byte (the IDE writes pure-ASCII ones without BOM)
+  .dfm, .fmx, .dproj, .groupproj — must have CRLF line endings (no BOM requirement)
+
+Nested repositories (git submodules such as libs/DUnitX) are skipped: they are external
+code and must never be rewritten by --fix.
 
 Usage:
   python encoding_check.py <dir>              # Check all files recursively
@@ -30,8 +35,11 @@ UTF8_BOM = b'\xef\xbb\xbf'
 # Extensions that require UTF-8 BOM
 BOM_EXTENSIONS = frozenset({'.pas', '.dpr', '.dpk'})
 
+# Project sources the IDE itself writes without BOM while they are pure ASCII
+BOM_ONLY_IF_NON_ASCII = frozenset({'.dpr', '.dpk'})
+
 # Extensions that require CRLF line endings
-CRLF_EXTENSIONS = frozenset({'.pas', '.dpr', '.dpk', '.dfm', '.fmx', '.dproj'})
+CRLF_EXTENSIONS = frozenset({'.pas', '.dpr', '.dpk', '.dfm', '.fmx', '.dproj', '.groupproj'})
 
 # All extensions this tool cares about
 ALL_EXTENSIONS = BOM_EXTENSIONS | CRLF_EXTENSIONS
@@ -77,6 +85,8 @@ def inspect_file(filepath: Path) -> FileStatus:
         content = fh.read()
 
     has_bom = content.startswith(UTF8_BOM)
+    if needs_bom and ext in BOM_ONLY_IF_NON_ASCII and content.isascii():
+        needs_bom = False
 
     # Detect line endings
     # has_lone_lf = True means there is at least one LF not preceded by CR
@@ -140,6 +150,16 @@ def fix_file(status: FileStatus) -> bool:
     return False
 
 
+def in_nested_repo(filepath: Path, root: Path) -> bool:
+    """True if filepath lies in a repository nested below root (e.g. a git submodule)."""
+    for parent in filepath.parents:
+        if parent == root:
+            return False
+        if (parent / '.git').exists():
+            return True
+    return False
+
+
 def collect_files(root: Path) -> list[Path]:
     """Collect all Delphi source files under a path."""
     if root.is_file():
@@ -151,11 +171,12 @@ def collect_files(root: Path) -> list[Path]:
     for ext in ALL_EXTENSIONS:
         files.extend(root.rglob(f'*{ext}'))
 
-    # Skip build output directories
+    # Skip IDE history, VCS metadata and nested repositories (git submodules)
     skip_dirs = {'__history', '__recovery', '.git', 'node_modules'}
     files = [
         f for f in files
         if not any(part in skip_dirs for part in f.parts)
+        and not in_nested_repo(f, root)
     ]
 
     return sorted(files)
@@ -167,8 +188,10 @@ def main() -> None:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Rules:
-  .pas / .dpr / .dpk    UTF-8 BOM required + CRLF required
-  .dfm / .fmx / .dproj  CRLF required (no BOM requirement)
+  .pas                            UTF-8 BOM required + CRLF required
+  .dpr / .dpk                     CRLF required; BOM required once the file is not pure ASCII
+  .dfm / .fmx / .dproj / .groupproj  CRLF required (no BOM requirement)
+  Nested repositories (git submodules) are skipped.
 
 Examples:
   python encoding_check.py src/                    Check all files

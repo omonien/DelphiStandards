@@ -1,5 +1,7 @@
 # DPROJ File Format Reference
 
+Part of the `delphi` skill ([`../SKILL.md`](../SKILL.md)); read on demand.
+
 The `.dproj` file is an MSBuild 2003 XML project file with Delphi-specific extensions.
 Root element: `<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">`
 
@@ -95,13 +97,16 @@ Contains per-platform base settings:
 
 | Element | Purpose | Example |
 |---------|---------|---------|
-| `DCC_DcuOutput` | DCU output path | `.\$(Platform)\$(Config)\dcu` |
-| `DCC_ExeOutput` | Executable output path | `.\$(Platform)\$(Config)` |
-| `DCC_BplOutput` | Package .bpl output | `.\$(Platform)\$(Config)` |
-| `DCC_DcpOutput` | Package .dcp output | `.\$(Platform)\$(Config)\dcu` |
-| `DCC_ObjOutput` | Object file output | `.\$(Platform)\$(Config)\dcu` |
+| `DCC_DcuOutput` | DCU output path | `..\build\$(Platform)\$(Config)\dcu` |
+| `DCC_ExeOutput` | Executable output path | `..\build\$(Platform)\$(Config)` |
+| `DCC_BplOutput` | Package .bpl output | `..\build\$(Platform)\$(Config)`, IDE-loaded packages `$(BDSCOMMONDIR)\Bpl` |
+| `DCC_DcpOutput` | Package .dcp output | `..\build\$(Platform)\$(Config)\dcu`, IDE-loaded packages `$(BDSCOMMONDIR)\Dcp` |
+| `DCC_ObjOutput` | Object file output | `..\build\$(Platform)\$(Config)\dcu` |
 | `DCC_Namespace` | Default namespace prefixes | see below |
-| `DCC_UnitSearchPath` | Semicolon-delimited search paths | `.\src;..\libs\DUnitX\Source` |
+| `DCC_UnitSearchPath` | Semicolon-delimited search paths | `..\src;..\libs\DUnitX\Source;$(DCC_UnitSearchPath)` |
+
+Output paths are written relative to the project file; the examples assume a project in `src\` or `tests\`
+(SKILL.md §5). Projects that keep the IDE default use `.\$(Platform)\$(Config)`.
 
 **DCC_Namespace by framework:**
 - VCL: `System;Xml;Data;Datasnap;Web;Soap;Vcl;Vcl.Imaging;Vcl.Touch;Vcl.Samples;Vcl.Shell`
@@ -181,8 +186,9 @@ Condition: `'$(Cfg_2)'!=''`
 ### Version Information
 | Property | Purpose |
 |----------|---------|
-| `IncludeVerInfo` | Embed version info (`True`/`False`) |
-| `VerInfo_MajorVer` | Major version number |
+| `VerInfo_IncludeVerInfo` | Embed version info (`true`/`false`) |
+| `VerInfo_Locale` | Locale ID of the version resource (`1033` English US, `1031` German) |
+| `VerInfo_MajorVer` | Major version number (the IDE omits the four number properties while they are 1.0.0.0) |
 | `VerInfo_MinorVer` | Minor version number |
 | `VerInfo_Release` | Release/patch number |
 | `VerInfo_Build` | Build number |
@@ -236,19 +242,21 @@ Custom configurations (e.g., Staging) use `Cfg_3`, `Cfg_4`, etc.
 
   <!-- Unit with VCL/FMX form -->
   <DCCReference Include="Main.Form.pas">
-    <Form>TFormMain</Form>
+    <Form>FormMain</Form>         <!-- instance name, not the class name -->
     <FormType>dfm</FormType>      <!-- dfm for VCL, fmx for FMX -->
   </DCCReference>
 
   <!-- Data module -->
   <DCCReference Include="Customer.DM.pas">
-    <Form>TDMCustomer</Form>
+    <Form>DMCustomer</Form>
+    <FormType>dfm</FormType>
     <DesignClass>TDataModule</DesignClass>
   </DCCReference>
 
   <!-- Frame -->
   <DCCReference Include="Header.Frame.pas">
-    <Form>TFrameHeader</Form>
+    <Form>FrameHeader</Form>
+    <FormType>dfm</FormType>
     <DesignClass>TFrame</DesignClass>
   </DCCReference>
 </ItemGroup>
@@ -326,7 +334,9 @@ Must be the last element in the file.
 | Pattern | When Active |
 |---------|------------|
 | (no Condition) | Always (base PropertyGroup) |
-| `'$(Base)'!=''` | Base configuration only |
+| `'$(Config)'=='Base' or '$(Base)'!=''` | Marker group: sets `Base` |
+| `'$(Config)'=='Debug' or '$(Cfg_1)'!=''` | Marker group: sets `Cfg_1` (and `Base`). Without the marker groups no settings group below ever applies |
+| `'$(Base)'!=''` | Base settings |
 | `'$(Cfg_1)'!=''` | Debug configuration |
 | `'$(Cfg_2)'!=''` | Release configuration |
 | `'$(Base_Win32)'!=''` | Win32 base settings |

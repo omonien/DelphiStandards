@@ -1,5 +1,7 @@
 # Linux64: Headless Builds and WSL Test Runs
 
+Part of the `delphi` skill ([`../SKILL.md`](../SKILL.md)); read on demand.
+
 Verified on 2026-12-10 with Delphi 13 (37.0) including the November Linux Patch and Ubuntu 24.04 in WSL
 on the same Windows machine.
 
@@ -49,7 +51,8 @@ dcclinux64 --syslibroot:<SDK> --libpath:<SDK>\usr\lib\x86_64-linux-gnu;<SDK>\lib
 If the SDK has no `usr\lib\gcc\...` folder, the compiler emits hint `H2675` (directory not found).
 This is only a hint and does not stop the build.
 
-The output is an ELF binary in `Linux64\<Config>\` (following the `$(Platform)\$(Config)` output path rule).
+The output is an ELF binary in `build\Linux64\<Config>\` (SKILL.md §5), or in `Linux64\<Config>\` next to the
+project file in projects that keep the IDE default.
 
 ---
 
@@ -78,7 +81,7 @@ WSL can run the ELF directly from the NTFS build output through `/mnt/c/...`. No
 for building, running or testing:
 
 ```powershell
-wsl.exe -d Ubuntu-24.04 -- /mnt/c/Projects/MyProject/Linux64/Release/MyProject
+wsl.exe -d Ubuntu-24.04 -- /mnt/c/Projects/MyProject/build/Linux64/Release/MyProject
 ```
 
 Use `wsl -l -v` to find the distribution name.

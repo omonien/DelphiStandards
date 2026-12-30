@@ -1,0 +1,11 @@
+{
+  "name": "delphi",
+  "description": "Normative rules for Delphi / RAD Studio work — encoding, coding style, project layout, DPROJ handling with validation and normalization, VersionInfo, unit headers, DUnitX, build and test recipe",
+  "version": "1.0.0",
+  "author": {
+    "name": "Olaf Monien",
+    "email": "olaf@monien.net"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/omonien/DelphiStandards"
+}

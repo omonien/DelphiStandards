@@ -13,6 +13,17 @@ needs-sync-style-guide-en:
           - any-glob-to-any-file: "Delphi Style Guide EN.md"
           - all-globs-to-all-files: "!Delphi Style Guide DE.md"
 
+# Style Guide changed, but neither the delphi skill nor its style reference did.
+needs-sync-skill:
+  - all:
+      - changed-files:
+          - any-glob-to-any-file:
+              - "Delphi Style Guide EN.md"
+              - "Delphi Style Guide DE.md"
+          - all-globs-to-all-files:
+              - "!plugins/delphi/skills/delphi/SKILL.md"
+              - "!plugins/delphi/skills/delphi/references/coding-style.md"
+
 needs-sync-readme:
   - all:
       - changed-files:

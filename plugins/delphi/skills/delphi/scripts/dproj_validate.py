@@ -6,7 +6,9 @@ Checks:
   - Required elements present (ProjectGuid, ProjectVersion, AppType, MainSource, Import)
   - ProjectGuid is a valid GUID
   - ProjectVersion is a known Delphi version
-  - Output paths follow $(Platform)/$(Config) convention
+  - Output paths follow $(Platform)/$(Config) convention (anywhere in the path, so both
+    ../build/$(Platform)/$(Config) and ./$(Platform)/$(Config) pass); BPL/DCP of IDE-loaded
+    packages may go to $(BDSCOMMONDIR)
   - DCU output follows $(Platform)/$(Config)/dcu convention
   - VerInfo_Keys is consistent with VerInfo_MajorVer/MinorVer/Release/Build
   - No machine-specific absolute paths in search paths
@@ -87,6 +89,8 @@ GUID_RE = re.compile(
 # Output path must contain $(Platform) and $(Config)
 OUTPUT_PATH_RE = re.compile(r'\$\(Platform\)[/\\]\$\(Config\)', re.IGNORECASE)
 DCU_PATH_RE = re.compile(r'\$\(Platform\)[/\\]\$\(Config\)[/\\]dcu', re.IGNORECASE)
+# Design-time packages and their runtime deps are loaded by the IDE from $(BDSCOMMONDIR).
+IDE_PACKAGE_PATH_RE = re.compile(r'^\$\(BDSCOMMONDIR\)[/\\](Bpl|Dcp)', re.IGNORECASE)
 
 MACHINE_PATH_RE = re.compile(
     r'[A-Za-z]:\\'
@@ -124,6 +128,16 @@ class ValidationResult:
         if not quiet:
             for line in self.notes:
                 print(line)
+
+
+def find_all_properties(root: ET.Element, name: str) -> list[str]:
+    """Return the texts of a property from every PropertyGroup that sets it."""
+    values = []
+    for pg in root.findall(f'{NS_PREFIX}PropertyGroup'):
+        elem = pg.find(f'{NS_PREFIX}{name}')
+        if elem is not None and elem.text:
+            values.append(elem.text.strip())
+    return values
 
 
 def strip_ns(tag: str) -> str:
@@ -215,9 +229,11 @@ def validate_dproj(filepath: str, strict: bool = False) -> ValidationResult:
         )
 
     bpl_output = find_property(root, 'DCC_BplOutput')
-    if bpl_output and not OUTPUT_PATH_RE.search(bpl_output):
+    if (bpl_output and not OUTPUT_PATH_RE.search(bpl_output)
+            and not IDE_PACKAGE_PATH_RE.search(bpl_output)):
         result.error(
-            f'DCC_BplOutput does not follow $(Platform)/$(Config) convention: {bpl_output!r}'
+            f'DCC_BplOutput does not follow $(Platform)/$(Config) convention '
+            f'(or $(BDSCOMMONDIR)\\Bpl for IDE-loaded packages): {bpl_output!r}'
         )
 
     # --- VerInfo consistency ---
@@ -302,10 +318,14 @@ def validate_dproj(filepath: str, strict: bool = False) -> ValidationResult:
         if not find_property(root, 'SanitizedProjectName'):
             result.warning('SanitizedProjectName not set (recommended for Delphi 12+)')
 
-        include_ver = find_property(root, 'IncludeVerInfo')
-        if include_ver.lower() != 'true':
+        # The IDE writes VerInfo_IncludeVerInfo; IncludeVerInfo is accepted for older hand-written files.
+        # Platform groups (Android, iOS) switch it off for themselves, so any 'true' counts.
+        include_ver = (find_all_properties(root, 'VerInfo_IncludeVerInfo')
+                       + find_all_properties(root, 'IncludeVerInfo'))
+        if not any(value.lower() == 'true' for value in include_ver):
             result.warning(
-                f'IncludeVerInfo is {include_ver!r} — version info will not be embedded in the binary'
+                'VerInfo_IncludeVerInfo is not true in any PropertyGroup — '
+                'version info will not be embedded in the binary'
             )
 
         if not find_property(root, 'DCC_Namespace'):
@@ -340,7 +360,7 @@ Exit codes:
     parser.add_argument(
         '--strict', '-s',
         action='store_true',
-        help='Enable additional strict checks (SanitizedProjectName, IncludeVerInfo, duplicates)',
+        help='Enable additional strict checks (SanitizedProjectName, VerInfo_IncludeVerInfo, duplicates)',
     )
     parser.add_argument(
         '--quiet', '-q',

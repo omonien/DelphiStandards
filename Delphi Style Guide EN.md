@@ -1,10 +1,12 @@
 # Delphi Style Guide (EN)
 
-> Version: 2.1
+> Version: 2.2
 > Author: Olaf Monien
-> Updated: 2025-10-08
+> Updated: 2026-12-30
 
 > Note: This style guide is maintained in both German and English. Keep both documents in sync when making changes.
+
+> For AI agents the same rules exist as the [`delphi` skill](plugins/delphi/skills/delphi/SKILL.md), together with the project rules this guide does not cover (encoding, project layout, build, VersionInfo, unit headers). The skill is the normative rule set; this guide is the readable version of its coding-style part. If the two differ, the skill applies and this guide gets corrected.
 
 
 This guide defines formatting and naming conventions for modern Delphi projects. It aims to improve readability, maintainability, and team consistency.
@@ -447,7 +449,7 @@ type
   TPoint3D = record end;
   TCustomerData = record end;
 
-  // Enums (prefer with {$SCOPEDENUMS ON})
+  // Enums (scoped, see 7.4)
   TOrderStatus = (New, Processing, Completed, Cancelled);
   TLogLevel = (Debug, Info, Warning, Error);
 ```
@@ -960,14 +962,16 @@ type
 **Important notes:**
 - Only one helper can be active for a type in a given scope
 - Helpers cannot add fields, only methods
-- Helper methods have access to private members of the extended type
+- Helper methods can use the `protected` and `public` members of the extended type. `private` and `strict private` members are out of reach since Delphi 10.1 Berlin
 
 ### 7.4 Enumerations
 
 - Prefix enum types with `T`
-- Prefer dot-notation with `{$SCOPEDENUMS ON}`
+- Declare enums with `{$SCOPEDENUMS ON}` and use dot notation
+- No member prefixes such as `osNew` – the type name already gives the context
 
 ```pascal
+{$SCOPEDENUMS ON}
 type
   TOrderStatus = (New, Processing, Completed);
 var
@@ -1103,19 +1107,27 @@ end;
 
 ### 8.2 Anonymous methods
 
-Anonymous methods are useful for short, local functionality.
+Anonymous methods are useful for short, local functionality. They fit every type declared as `reference to`, such as `TProc`, `TFunc<T>` or the parameter of `TThread.Queue`.
 
 ```pascal
-var
-  LButton: TButton;
-begin
-  LButton := TButton.Create(Self);
-  LButton.OnClick := procedure(Sender: TObject)
-    begin
-      ShowMessage('Button clicked');
-    end;
-end;
+// Run a few statements on the main thread
+TThread.Queue(nil,
+  procedure
+  begin
+    LabelStatus.Caption := scDone;
+  end);
+
+// Pass behaviour as a parameter
+procedure ForEachCustomer(const AAction: TProc<TCustomer>);
+
+ForEachCustomer(
+  procedure(ACustomer: TCustomer)
+  begin
+    ACustomer.Validate;
+  end);
 ```
+
+Anonymous methods cannot be assigned to classic events such as `OnClick`. `TNotifyEvent` is declared `of object` and expects a method of an object, so the compiler rejects the assignment (E2010). Use a regular method for event handlers (see [6. Events](#6-events)).
 
 ### 8.3 Inline variables (Delphi 10.3+)
 

@@ -1,5 +1,7 @@
 # DPROJ Normalization Rules
 
+Part of the `delphi` skill ([`../SKILL.md`](../SKILL.md)); read on demand.
+
 ## Why Normalization Is Necessary
 
 Since Delphi 10 Seattle, the IDE uses dictionary-based internal storage. This causes XML element
@@ -172,14 +174,15 @@ The normalization output is designed to be compatible with ProjectMagician by Uw
 
 ## Git Pre-Commit Hook
 
-Install this hook to normalize automatically before every commit:
+Optional. Copy `dproj_normalize.py` from this skill's `scripts/` folder into the project's `build-scripts/` folder
+and install this hook to normalize automatically before every commit:
 
 ```sh
 #!/bin/sh
 # .git/hooks/pre-commit
 # Normalize DPROJ files before committing
 
-SCRIPT_DIR="$(git rev-parse --show-toplevel)/scripts"
+SCRIPT_DIR="$(git rev-parse --show-toplevel)/build-scripts"
 
 for dproj in $(git diff --cached --name-only --diff-filter=ACM | grep '\.dproj$'); do
     if [ -f "$SCRIPT_DIR/dproj_normalize.py" ]; then

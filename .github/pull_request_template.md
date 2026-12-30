@@ -13,6 +13,7 @@ Describe your change briefly. / Bitte kurz die Änderung beschreiben.
 
 ## Maintainer post-merge checklist (do not remove)
 - [ ] Sync DE/EN documents for updated pairs (e.g., "Delphi Style Guide DE.md" ⇄ "Delphi Style Guide EN.md")
+- [ ] Style rule changed? Update the `delphi` skill (`plugins/delphi/skills/delphi/SKILL.md` §2, `references/coding-style.md`) and both Style Guides together — the skill is the normative text
 - [ ] Update language badges/links if needed
 - [ ] Run a quick spellcheck/format pass (optional)
 

@@ -1,0 +1,15 @@
+/// <summary>
+/// {{UNIT_NAME}}
+/// {{BRIEF_DESCRIPTION}}
+/// </summary>
+///
+/// <remarks>
+/// {{DETAILED_DESCRIPTION}}
+/// </remarks>
+///
+/// <copyright>
+/// Copyright © {{YEAR}} {{COPYRIGHT_HOLDER}}
+/// Licensed under {{LICENSE}}
+/// </copyright>
+
+unit {{UNIT_NAME}};
